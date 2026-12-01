@@ -139,6 +139,10 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
 (function () {
   var byId = {}; MENU.forEach(function (d) { byId[d.id] = d; });
   var catById = {}; CATEGORIES.forEach(function (c) { catById[c.id] = c; });
+  // Touch screens: block pinch zoom on iPhone Safari, which ignores user-scalable=no (see "Touch screens" in styles.css)
+  if (matchMedia('(pointer: coarse)').matches) {
+    ['gesturestart', 'gesturechange'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+  }
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var rupee = function (n) { return '₹' + n.toLocaleString('en-IN'); };

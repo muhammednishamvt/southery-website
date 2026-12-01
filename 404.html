@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Page not found — Southery</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#132721">
@@ -17,6 +17,8 @@ h1 { margin: 28px 0 8px; font-size: clamp(32px, 8vw, 48px); font-weight: 800; le
 p { margin: 0 0 28px; color: rgba(253,247,227,0.72); }
 a.btn { display: inline-flex; align-items: center; height: 52px; padding: 0 28px; border-radius: 999px; background: #f7e39c; color: #132721; font-weight: 700; text-decoration: none; }
 a.btn:focus-visible { outline: 2px solid #f7e39c; outline-offset: 4px; }
+
+  @media (pointer: coarse) { html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; } body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; } }
 </style>
 </head>
 <body>

@@ -689,3 +689,12 @@ body.dp { min-height: 100vh; background: radial-gradient(120% 70% at 15% 0%, var
   .nav-search__results:not([hidden]), .nav-search__empty:not([hidden]) { animation: none; }
   .dish::after, .row::after, .dish.is-found::after, .row.is-found::after { transition: none; }
 }
+
+/* Touch screens (phones and tablets, Nisham's choice on 1 Dec 2026): no pinch or double-tap zoom, no long-press text
+   selection, no grey tap flash. Fields stay selectable so typing, the caret and paste still work. The viewport meta adds
+   maximum-scale=1, user-scalable=no; iPhone Safari ignores that, so touch-action and the gesturestart guard in app.js do it. */
+@media (pointer: coarse) {
+  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+}

@@ -81,7 +81,7 @@ PAGES.forEach(function (pg) {
       }) }
   ];
   var out = '<!doctype html>\n<!-- Built by scripts/menu-snapshot.js from app.js and scripts/pages.js. Edit those, not this file. -->\n' +
-'<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +
+'<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">\n' +
 '<title>' + esc(pg.title) + '</title>\n<meta name="description" content="' + esc(fill(pg.description)) + '">\n' +
 '<link rel="canonical" href="' + url + '">\n<meta name="theme-color" content="#132721">\n' +
 '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="manifest" href="/manifest.webmanifest">\n' +
