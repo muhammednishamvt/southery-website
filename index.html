@@ -62,6 +62,7 @@
 
   <div class="pane hero__pane">
     <nav class="nav" aria-label="Main">
+      <button class="nav-menu-btn" type="button" data-nav-open aria-expanded="false" aria-controls="navsheet" aria-label="Menu and sections"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
       <a href="#top" class="nav__logo"><img src="/assets/logo/southery-script-ivory.svg" alt="Southery" width="170" height="34"></a>
       <ul class="nav__links">
         <li><a href="#story">Our story</a></li>
@@ -74,9 +75,15 @@
         <span class="music-btn__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       </button>
       <button class="cart-btn" type="button" data-open-cart>
-        <span class="cart-btn__long">Your order</span><span class="cart-btn__short">Cart</span><b class="cart-count" data-cart-count>0</b>
+        <svg class="cart-btn__bag" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 8h12l-1 12H7L6 8zm3 0V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="cart-btn__long">Your order</span><span class="cart-btn__short">Cart</span><b class="cart-count" data-cart-count>0</b>
       </button>
     </nav>
+    <div class="nav-search" role="search" data-search-box>
+      <label class="vh" for="dish-search">Search dishes</label>
+      <svg class="nav-search__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="dish-search" type="search" placeholder="Search biriyani, roasts, combos" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" data-search>
+      <ul class="nav-search__results" id="search-results" role="listbox" aria-label="Matching dishes" data-search-results hidden></ul>
+    </div>
 
     <div class="hero__body">
       <figure class="hero__inset">
@@ -271,6 +278,36 @@
     </footer>
   </div>
 </div>
+
+<!-- Phone and tablet menu (the ☰ button in the header) -->
+<div class="navsheet" id="navsheet" data-navsheet hidden>
+  <div class="drawer__scrim" data-nav-close></div>
+  <div class="navsheet__panel" role="dialog" aria-modal="true" aria-label="Menu and sections">
+    <div class="navsheet__head">
+      <img src="/assets/logo/southery-script-ivory.svg" alt="Southery" width="130" height="26">
+      <button class="icon-btn" type="button" data-nav-close aria-label="Close">×</button>
+    </div>
+    <ul class="navsheet__main">
+      <li><a href="#top" data-nav-go><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5V20h-5.5v-5.5h-5V20H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Home</a></li>
+      <li><a href="#menu" data-nav-go><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zm0 13a3 3 0 0 1 3-3h11M9 8h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Our menu</a>
+        <ul class="navsheet__cats" data-nav-cats></ul></li>
+      <li><a href="#story" data-nav-go>Our story</a></li>
+      <li><a href="#promise" data-nav-go>Our promise</a></li>
+      <li><a href="#visit" data-nav-go>Find us</a></li>
+    </ul>
+    <div class="navsheet__foot">
+      <button class="btn btn--ghost btn--block" type="button" data-nav-menu-dl>Download menu</button>
+      <a class="btn btn--ghost btn--block" href="https://wa.me/918610071212" target="_blank" rel="noopener">Message us on WhatsApp</a>
+    </div>
+  </div>
+</div>
+
+<!-- Phone and tablet bottom bar (shown only when BOTTOM_NAV is on in app.js) -->
+<nav class="bnav" aria-label="Quick links" data-bnav hidden>
+  <a href="#top" class="bnav__item" data-bnav-home><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5V20h-5.5v-5.5h-5V20H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Home</a>
+  <a href="#menu" class="bnav__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zm0 13a3 3 0 0 1 3-3h11M9 8h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Menu</a>
+  <button type="button" class="bnav__item bnav__cart" data-open-cart><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8zm3 0V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>Cart <b data-cart-count>0</b></button>
+</nav>
 
 <!-- Floating menu button: jump to a category -->
 <div class="menu-fab" data-menu-fab hidden>

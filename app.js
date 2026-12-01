@@ -249,10 +249,10 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     dishesEl.innerHTML = MENU.filter(function (d) { return d.cat === active; }).map(function (d) {
       var price = d.price == null ? (d.ask ? '<span class="dish__price dish__price--ask">' + d.ask + '</span>' : '<span class="dish__price dish__price--ask">Price on request<small>Direct orders only</small></span>') : '<span class="dish__price">' + rupee(d.price) + (d.options ? '<small>Customisable</small>' : '') + '</span>';
       if (cat.list) {
-        return '<div class="row"><div><h3>' + d.name + '</h3><p>' + d.desc + '</p></div>' +
+        return '<div class="row" data-dish="' + d.id + '"><div><h3>' + d.name + '</h3><p>' + d.desc + '</p></div>' +
           '<div class="row__buy">' + price + '<span class="dish__ctl" data-ctl="' + d.id + '"></span></div></div>';
       }
-      return '<article class="dish">' + photo(d) +
+      return '<article class="dish" data-dish="' + d.id + '">' + photo(d) +
         '<div class="dish__info"><h3>' + d.name + '</h3><p>' + d.desc + '</p></div>' +
         '<div class="dish__buy">' + price + '<span class="dish__ctl" data-ctl="' + d.id + '"></span></div></article>';
     }).join('');
@@ -708,6 +708,97 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   }
   if (!openFromHash(true)) renderDishes();
   window.addEventListener('hashchange', function () { if (openFromHash(true)) $('#tab-' + active).focus({ preventScroll: true }); });
+
+  /* ---------- Phones and tablets: ☰ menu, dish search, optional bottom bar ----------
+     The ☰ button opens a side menu with the page sections and the menu categories. The search bar under the
+     header lists matching dishes; choosing one opens its tab, scrolls to it and outlines it briefly.
+     BOTTOM_NAV switches on a Home / Menu / Cart bar at the bottom (it then replaces the floating Menu button
+     and the View order bar on phones and tablets). */
+  var BOTTOM_NAV = /[?&]nav=bottom\b/.test(location.search);
+  if (BOTTOM_NAV) { document.documentElement.classList.add('has-bnav'); $('[data-bnav]').hidden = false; }
+
+  function jumpToDish(id) {
+    var d = byId[id]; if (!d) return;
+    active = d.cat; renderDishes();
+    var el = dishesEl.querySelector('[data-dish="' + id + '"]');
+    if (!el) return;
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    el.classList.remove('is-found'); void el.offsetWidth; el.classList.add('is-found');
+    var b = el.querySelector('button'); if (b) b.focus({ preventScroll: true });
+  }
+
+  // Search
+  var sIn = $('[data-search]'), sOut = $('[data-search-results]'), sHits = [], sOn = -1;
+  function norm(t) { return String(t).toLowerCase().replace(/biryani/g, 'biriyani').replace(/[^a-z0-9 ]/g, ' '); }
+  function searchRender() {
+    var q = norm(sIn.value).trim();
+    if (!q) { sOut.hidden = true; sIn.setAttribute('aria-expanded', 'false'); sHits = []; return; }
+    var words = q.split(/\s+/);
+    sHits = MENU.filter(function (d) {
+      var hay = norm(d.name + ' ' + d.desc + ' ' + (catById[d.cat] ? catById[d.cat].name : ''));
+      return words.every(function (w) { return hay.indexOf(w) > -1; });
+    }).sort(function (a, b) { return (norm(b.name).indexOf(words[0]) > -1) - (norm(a.name).indexOf(words[0]) > -1); }).slice(0, 8);
+    sOn = -1;
+    sOut.innerHTML = sHits.length ? sHits.map(function (d, i) {
+      return '<li role="option" id="sr-' + i + '" aria-selected="false"><button type="button" tabindex="-1" data-hit="' + d.id + '"><span>' + esc(d.name) + '<small>' + esc(catById[d.cat].name) + '</small></span><b>' + (d.price == null ? 'Ask' : rupee(d.price)) + '</b></button></li>';
+    }).join('') : '<li class="nav-search__none" role="option" aria-disabled="true">No dish matches “' + esc(sIn.value.trim()) + '”. Try biriyani, beef or appam.</li>';
+    sOut.hidden = false; sIn.setAttribute('aria-expanded', 'true');
+  }
+  function searchPick(id) { sOut.hidden = true; sIn.setAttribute('aria-expanded', 'false'); sIn.value = ''; sIn.blur(); jumpToDish(id); }
+  function searchMark(i) {
+    $$('li', sOut).forEach(function (li, k) { li.classList.toggle('is-on', k === i); li.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+    if (i > -1) sIn.setAttribute('aria-activedescendant', 'sr-' + i); else sIn.removeAttribute('aria-activedescendant');
+  }
+  if (sIn) {
+    sIn.addEventListener('input', searchRender);
+    sIn.addEventListener('focus', function () { if (sIn.value) searchRender(); });
+    sIn.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && sHits.length) { e.preventDefault(); sOn = (sOn + 1) % sHits.length; searchMark(sOn); }
+      else if (e.key === 'ArrowUp' && sHits.length) { e.preventDefault(); sOn = (sOn - 1 + sHits.length) % sHits.length; searchMark(sOn); }
+      else if (e.key === 'Enter' && sHits.length) { e.preventDefault(); searchPick(sHits[Math.max(sOn, 0)].id); }
+      else if (e.key === 'Escape') { sIn.value = ''; searchRender(); }
+    });
+    sOut.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep focus while choosing
+    sOut.addEventListener('click', function (e) { var b = e.target.closest('[data-hit]'); if (b) searchPick(b.dataset.hit); });
+    document.addEventListener('click', function (e) { if (!sOut.hidden && !e.target.closest('[data-search-box]')) { sOut.hidden = true; sIn.setAttribute('aria-expanded', 'false'); } });
+  }
+
+  // ☰ side menu
+  var navSheet = $('[data-navsheet]'), navBtn = $('[data-nav-open]');
+  if (navSheet && navBtn) {
+    $('[data-nav-cats]').innerHTML = CATEGORIES.map(function (c) { return '<li><button type="button" data-nav-cat="' + c.id + '">' + c.name + '</button></li>'; }).join('');
+    var navOpen = function () {
+      navSheet.hidden = false; navBtn.setAttribute('aria-expanded', 'true');
+      requestAnimationFrame(function () { navSheet.classList.add('is-open'); });
+      document.body.style.overflow = 'hidden';
+      $('.navsheet__main a', navSheet).focus();
+    };
+    var navClose = function (refocus) {
+      navSheet.classList.remove('is-open'); navBtn.setAttribute('aria-expanded', 'false'); document.body.style.overflow = '';
+      setTimeout(function () { navSheet.hidden = true; }, 250);
+      if (refocus !== false) navBtn.focus();
+    };
+    navBtn.addEventListener('click', navOpen);
+    $$('[data-nav-close]', navSheet).forEach(function (b) { b.addEventListener('click', navClose); });
+    $$('[data-nav-go]', navSheet).forEach(function (a) { a.addEventListener('click', function () { navClose(false); }); });
+    navSheet.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-nav-cat]'); if (!b) return;
+      navClose(false); active = b.dataset.navCat; renderDishes();
+      document.getElementById('menu').scrollIntoView({ behavior: 'smooth' });
+      $('#tab-' + active).focus({ preventScroll: true });
+    });
+    var dl = $('[data-nav-menu-dl]');
+    if (dl) dl.addEventListener('click', function () { navClose(false); var m = $('[data-menu-open]'); if (m) setTimeout(function () { m.click(); }, 260); });
+    document.addEventListener('keydown', function (e) {
+      if (navSheet.hidden) return;
+      if (e.key === 'Escape') navClose();
+      if (e.key === 'Tab') trap(e, $('.navsheet__panel', navSheet));
+    });
+  }
+
+  // Bottom bar: Home goes to the top
+  var bHome = $('[data-bnav-home]');
+  if (bHome) bHome.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
   /* Background music: "Spice Garden Morning" (forest edition), an original 120 s loop: breeze, leaves, a distant stream, songbirds, a far koel, celesta, soft pads at low volume. Off by default; the header button turns it on.
      Browsers only allow sound after the visitor's first tap or key press, so it starts then.
