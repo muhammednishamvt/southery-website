@@ -8,7 +8,7 @@ var WHATSAPP = '918610071212';
 var CATEGORIES = [
   { id: 'biriyani', name: 'Biriyani',
     note: 'Mutton, fish and prawns biriyani are available only when you order directly from us. Message us on WhatsApp for fish and prawns sizes and prices.' },
-  { id: 'malabar', name: 'Malabar dishes', note: 'Mutton stew is made to order. Message us on WhatsApp for the price.' },
+  { id: 'malabar', name: 'Malabar Dishes', note: 'Mutton stew is made to order. Message us on WhatsApp for the price.' },
   { id: 'boxes', name: 'Boxes' },
   { id: 'rice', name: 'Extras', list: true },
   { id: 'drinks', name: 'Drinks', list: true }
