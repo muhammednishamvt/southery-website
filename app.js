@@ -712,9 +712,9 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   /* ---------- Phones and tablets: ☰ menu, dish search, optional bottom bar ----------
      The ☰ button opens a side menu with the page sections and the menu categories. The search bar under the
      header lists matching dishes; choosing one opens its tab, scrolls to it and outlines it briefly.
-     BOTTOM_NAV switches on a Home / Menu / Cart bar at the bottom (it then replaces the floating Menu button
-     and the View order bar on phones and tablets). */
-  var BOTTOM_NAV = /[?&]nav=bottom\b/.test(location.search);
+     BOTTOM_NAV shows the Home / Menu / Cart bar at the bottom of phones and tablets, in place of the floating
+     Menu button and the View order bar (desktop keeps those). */
+  var BOTTOM_NAV = true; // Nisham chose the bottom bar (option B) on 1 Dec 2026
   if (BOTTOM_NAV) { document.documentElement.classList.add('has-bnav'); $('[data-bnav]').hidden = false; }
 
   function jumpToDish(id) {
