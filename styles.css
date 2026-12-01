@@ -27,6 +27,14 @@
   --font: "Cabinet Grotesk", "Helvetica Neue", Arial, sans-serif;
   --gutter: clamp(16px, 4vw, 56px);
   --ease: cubic-bezier(.2,.7,.2,1);
+  /* Motion tokens (phone/tablet navigation; use these for new motion): 100/150/200/300 ms only.
+     Enter with --ease-out, exit with --ease-in. Animate transform and opacity only. */
+  --motion-100: 100ms;
+  --motion-150: 150ms;
+  --motion-200: 200ms;
+  --motion-300: 300ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -630,28 +638,37 @@ body.dp { min-height: 100vh; background: radial-gradient(120% 70% at 15% 0%, var
   .nav-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; cursor: pointer; background: no-repeat center/16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' stroke='%23fdf7e3' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
   .nav-search input:focus { outline: none; border-color: var(--gold); }
   .nav-search input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-  .nav-search__results { position: absolute; top: calc(100% + 8px); left: 0; right: 0; max-height: min(60svh, 420px); overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: rgba(12,26,21,0.97); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--ivory-faint); border-radius: 20px; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
-  .nav-search__results button, .nav-search__results .nav-search__none { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: none; color: var(--ivory); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+  .nav-search__results, .nav-search__empty { position: absolute; top: calc(100% + 8px); left: 0; right: 0; max-height: min(60svh, 420px); overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: rgba(12,26,21,0.97); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--ivory-faint); border-radius: 20px; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+  .nav-search__results button { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: none; color: var(--ivory); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
   .nav-search__results small { display: block; color: var(--ivory-soft); font-size: 12px; margin-top: 2px; }
   .nav-search__results .is-on button, .nav-search__results button:focus-visible { background: rgba(253,247,227,0.08); outline: none; }
-  .nav-search__results .nav-search__none { color: var(--ivory-soft); cursor: default; }
+  .nav-search__results:not([hidden]), .nav-search__empty:not([hidden]) { animation: pop-in var(--motion-150) var(--ease-out); }
+  .nav-search__empty { padding: 16px 18px 18px; color: var(--ivory-soft); font-size: 15px; }
+  .nav-search__empty p { margin: 0 0 4px; }
+  .nav-search__empty-title { color: var(--ivory); font-weight: 700; font-size: 17px; }
+  .nav-search__empty-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .nav-search__empty-actions .btn { height: 40px; }
   .nav-search__results b { font-weight: 700; white-space: nowrap; }
 
   .navsheet { display: block; position: fixed; inset: 0; z-index: 45; }
   .navsheet[hidden] { display: none; }
-  .navsheet.is-open .drawer__scrim { opacity: 1; }
-  .navsheet__panel { position: absolute; top: 12px; left: 12px; bottom: 12px; width: min(340px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 18px; padding: 20px; overflow-y: auto; background: rgba(12,26,21,0.97); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--ivory-faint); border-radius: 28px; transform: translateX(-24px); opacity: 0; transition: transform .3s var(--ease), opacity .25s; }
-  .navsheet.is-open .navsheet__panel { transform: none; opacity: 1; }
+  .navsheet .drawer__scrim { transition: opacity var(--motion-150) var(--ease-in); }
+  .navsheet.is-open .drawer__scrim { opacity: 1; transition: opacity var(--motion-200) var(--ease-out); }
+  .navsheet__panel { position: absolute; top: 12px; left: 12px; bottom: 12px; width: min(340px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 18px; padding: 20px; overflow-y: auto; background: rgba(12,26,21,0.97); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--ivory-faint); border-radius: 28px; transform: translateX(-8px); opacity: 0; transition: transform var(--motion-150) var(--ease-in), opacity var(--motion-150) var(--ease-in); }
+  .navsheet.is-open .navsheet__panel { transform: none; opacity: 1; transition: transform var(--motion-200) var(--ease-out), opacity var(--motion-200) var(--ease-out); }
   .navsheet__head { display: flex; justify-content: space-between; align-items: center; }
   .navsheet__main, .navsheet__cats { list-style: none; margin: 0; padding: 0; }
   .navsheet__main > li > a { display: flex; align-items: center; gap: 12px; padding: 14px 6px; border-bottom: 1px solid var(--ivory-faint); text-decoration: none; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
   .navsheet__main svg { width: 22px; height: 22px; flex: none; }
   .navsheet__main > li > a:not(:has(svg)) { padding-left: 40px; }
   .navsheet__cats { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 14px 40px; border-bottom: 1px solid var(--ivory-faint); }
-  .navsheet__cats button { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(253,247,227,0.3); background: none; color: var(--ivory); font: inherit; font-size: 14px; cursor: pointer; }
+  .navsheet__cats button { height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(253,247,227,0.3); background: none; color: var(--ivory); font: inherit; font-size: 14px; cursor: pointer; }
   .navsheet__foot { margin-top: auto; display: grid; gap: 10px; }
 
-  .dish.is-found, .row.is-found { animation: found 1.8s var(--ease); }
+  .dish, .row { position: relative; }
+  .dish::after, .row::after { content: ""; position: absolute; inset: -4px; border: 2px solid var(--gold); border-radius: 26px; opacity: 0; pointer-events: none; transition: opacity var(--motion-300) var(--ease-in); }
+  .row::after { inset: 4px -8px; border-radius: 14px; }
+  .dish.is-found::after, .row.is-found::after { opacity: 1; transition: opacity var(--motion-200) var(--ease-out); }
 
   /* Bottom bar, only with BOTTOM_NAV on: replaces the floating Menu button and the View order bar */
   .has-bnav .bnav { display: flex; position: fixed; z-index: 32; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); gap: 4px; padding: 6px; border-radius: 999px; background: rgba(11,22,18,0.92); border: 1px solid rgba(253,247,227,0.18); box-shadow: 0 14px 34px rgba(0,0,0,0.5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -662,6 +679,13 @@ body.dp { min-height: 100vh; background: radial-gradient(120% 70% at 15% 0%, var
   .bnav__cart { position: relative; }
   .has-bnav .menu-fab, .has-bnav .cart-float { display: none !important; }
   .has-bnav body { padding-bottom: 90px; }
+  .has-bnav.is-typing .bnav { display: none; } /* the keyboard is up: give the results the room */
 }
-@keyframes found { 0%, 60% { box-shadow: 0 0 0 2px var(--gold); } 100% { box-shadow: 0 0 0 2px transparent; } }
-@media (prefers-reduced-motion: reduce) { .dish.is-found, .row.is-found { animation: none; box-shadow: 0 0 0 2px var(--gold); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } }
+/* Reduced motion: no slides, lifts or fades; the side menu, results and outline appear instantly
+   (transitions are already switched off site-wide in the reduced-motion block above). */
+@media (prefers-reduced-motion: reduce) {
+  .navsheet__panel, .navsheet.is-open .navsheet__panel { transform: none; }
+  .nav-search__results:not([hidden]), .nav-search__empty:not([hidden]) { animation: none; }
+  .dish::after, .row::after, .dish.is-found::after, .row.is-found::after { transition: none; }
+}

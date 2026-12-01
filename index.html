@@ -83,6 +83,15 @@
       <svg class="nav-search__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <input id="dish-search" type="search" placeholder="Search biriyani, roasts, combos" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" data-search>
       <ul class="nav-search__results" id="search-results" role="listbox" aria-label="Matching dishes" data-search-results hidden></ul>
+      <div class="nav-search__empty" data-search-empty hidden>
+        <p class="nav-search__empty-title">No dishes match “<span data-search-q></span>”</p>
+        <p>Try biriyani, beef or appam, or browse every dish on the menu.</p>
+        <div class="nav-search__empty-actions">
+          <button type="button" class="btn btn--ivory btn--xs" data-search-all>See the full menu</button>
+          <button type="button" class="btn btn--ghost btn--xs" data-search-clear>Clear search</button>
+        </div>
+      </div>
+      <p class="vh" aria-live="polite" data-search-status></p>
     </div>
 
     <div class="hero__body">
