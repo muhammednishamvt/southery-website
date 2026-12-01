@@ -654,7 +654,7 @@ body.dp { min-height: 100vh; background: radial-gradient(120% 70% at 15% 0%, var
   .navsheet[hidden] { display: none; }
   .navsheet .drawer__scrim { transition: opacity var(--motion-150) var(--ease-in); }
   .navsheet.is-open .drawer__scrim { opacity: 1; transition: opacity var(--motion-200) var(--ease-out); }
-  .navsheet__panel { position: absolute; top: 12px; left: 12px; bottom: 12px; width: min(340px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 18px; padding: 20px; overflow-y: auto; background: rgba(12,26,21,0.97); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--ivory-faint); border-radius: 28px; transform: translateX(-8px); opacity: 0; transition: transform var(--motion-150) var(--ease-in), opacity var(--motion-150) var(--ease-in); }
+  .navsheet__panel { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(340px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 18px; padding: 20px; overflow-y: auto; background: rgba(12,26,21,0.97); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--ivory-faint); border-radius: 28px; transform: translateX(8px); opacity: 0; transition: transform var(--motion-150) var(--ease-in), opacity var(--motion-150) var(--ease-in); }
   .navsheet.is-open .navsheet__panel { transform: none; opacity: 1; transition: transform var(--motion-200) var(--ease-out), opacity var(--motion-200) var(--ease-out); }
   .navsheet__head { display: flex; justify-content: space-between; align-items: center; }
   .navsheet__main, .navsheet__cats { list-style: none; margin: 0; padding: 0; }
