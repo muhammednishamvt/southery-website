@@ -114,6 +114,11 @@ matching dishes and jumps to the chosen one (outlined in gold). At the bottom, a
 A search with no match shows "No dishes match …" with "See the full menu" and "Clear search". The chosen dish gets a
 still gold outline for about 2 s, keyboard focus, and a spoken line for screen readers ("Showing Beef Roast in Malabar dishes").
 
+**Touch screens** — on phones and tablets (`pointer: coarse`) pinch and double-tap zoom are off, and so are long-press
+text selection, the iPhone callout and the grey tap flash (Nisham's choice, 1 Dec 2026). Form fields stay selectable.
+Done with the viewport meta (`maximum-scale=1, user-scalable=no`, also in `scripts/menu-snapshot.js`), the "Touch screens"
+block in `styles.css`, and a `gesturestart` guard in `app.js` (iPhone Safari ignores the meta). The kitchen desk keeps zoom.
+
 **Motion** — new motion uses the tokens on `:root`: `--motion-100/150/200/300` and `--ease-out` (enter) / `--ease-in`
 (exit). Animate only `transform` and `opacity`, exit faster than enter (side menu: 200 ms in, 150 ms out), no bounce and no
 endless loops on page chrome. With reduced motion on, transitions are switched off site-wide and slides become instant;
