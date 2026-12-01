@@ -107,6 +107,18 @@ elsewhere) with "Got it", and if the prompt arrives later the pop-up comes back 
 It waits while the cart, a sheet or the menu dialog is open. Uses `manifest.webmanifest` and the app icons in
 `assets/icons/`. Code: the "Add to Home Screen" block at the end of `app.js`.
 
+**Phones and tablets (up to 1024 px)** — the header row is ☰ (side menu: Home, Our menu with category buttons, Our story,
+Our promise, Find us, Download menu, WhatsApp), logo, music and a cart bag icon with the count; under it a search bar that lists
+matching dishes and jumps to the chosen one (outlined in gold). At the bottom, a floating Home · Menu · Cart bar (`BOTTOM_NAV` in
+`app.js`, Nisham's choice) replaces the round Menu button and the View order bar. Desktop is unchanged.
+A search with no match shows "No dishes match …" with "See the full menu" and "Clear search". The chosen dish gets a
+still gold outline for about 2 s, keyboard focus, and a spoken line for screen readers ("Showing Beef Roast in Malabar dishes").
+
+**Motion** — new motion uses the tokens on `:root`: `--motion-100/150/200/300` and `--ease-out` (enter) / `--ease-in`
+(exit). Animate only `transform` and `opacity`, exit faster than enter (side menu: 200 ms in, 150 ms out), no bounce and no
+endless loops on page chrome. With reduced motion on, transitions are switched off site-wide and slides become instant;
+never let motion be the only sign that something changed.
+
 **Greeting curtain** — shown on every page load (skipped for reduced motion; tap to skip): Introducing, logo over
 `curtain-logo` leaf photo, ക്ലൗഡ് കിച്ചൺ, WebApp over `curtain-webapp` leaf photo. The words are vector outlines in
 `index.html`; timings are `HOLD` in `app.js`. Plan: about a week after the WebApp launch, switch it to once per visit
