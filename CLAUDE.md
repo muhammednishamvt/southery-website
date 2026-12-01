@@ -107,8 +107,8 @@ elsewhere) with "Got it", and if the prompt arrives later the pop-up comes back 
 It waits while the cart, a sheet or the menu dialog is open. Uses `manifest.webmanifest` and the app icons in
 `assets/icons/`. Code: the "Add to Home Screen" block at the end of `app.js`.
 
-**Phones and tablets (up to 1024 px)** — the header row is ☰ (side menu: Home, Our menu with category buttons, Our story,
-Our promise, Find us, Download menu, WhatsApp), logo, music and a cart bag icon with the count; under it a search bar that lists
+**Phones and tablets (up to 1024 px)** — the header row is the logo, then music, a cart bag icon with the count and ☰ in the right corner
+(side menu from the right: Home, Our menu with category buttons, Our story, Our promise, Find us, Download menu, WhatsApp); under it a search bar that lists
 matching dishes and jumps to the chosen one (outlined in gold). At the bottom, a floating Home · Menu · Cart bar (`BOTTOM_NAV` in
 `app.js`, Nisham's choice) replaces the round Menu button and the View order bar. Desktop is unchanged.
 A search with no match shows "No dishes match …" with "See the full menu" and "Clear search". The chosen dish gets a
