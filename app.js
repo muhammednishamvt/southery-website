@@ -545,6 +545,8 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   // Safety net for the desk: send the saved order again before any later step (the desk ignores a duplicate),
   // so an order whose first save was lost (WhatsApp took over the screen, a weak network) still arrives.
   function resave(p) { return p && p.order ? api(p.order) : Promise.resolve(); }
+  // the order's token: kept inside the saved order, or on its own in orders from before that (and none if never saved)
+  function tokenOf(p) { return p && (p.order ? p.order.token : p.token); }
   function upiLink(amount, code) {
     var q = 'pa=' + UPI.id + '&pn=' + encodeURIComponent(UPI.name) + '&cu=INR';
     if (amount) q += '&am=' + amount.toFixed(2) + '&tn=' + encodeURIComponent('Southery ' + code);
@@ -631,12 +633,12 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   $('[data-pending-yes]').addEventListener('click', function () {
     var p = read('southery-pending', null) || { code: orderCode(), free: where.zone === 'free' };
     p.sent = true; write('southery-pending', p);
-    if (p.order) resave(p).then(function () { api({ answer: true, code: p.code, token: p.order.token }); });
+    if (tokenOf(p)) resave(p).then(function () { api({ answer: true, code: p.code, token: tokenOf(p) }); });
     showPaid(p.code, p.free, p.token);
   });
   $('[data-pending-no]').addEventListener('click', function () {
     var p = read('southery-pending', null);
-    if (p && p.order) resave(p).then(function () { api({ answer: false, code: p.code, token: p.order.token }); });
+    if (tokenOf(p)) resave(p).then(function () { api({ answer: false, code: p.code, token: tokenOf(p) }); });
     try { localStorage.removeItem('southery-pending'); } catch (e) {}
     pendEl.hidden = true; notice.hidden = false; renderCart();
     $('.drawer__body').scrollTop = 0; notice.setAttribute('tabindex', '-1'); notice.focus({ preventScroll: true });
@@ -659,7 +661,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       var text = 'Hi Southery, I’ve paid ' + (amt ? rupee(Number(amt)) + ' ' : '') + 'for order ' + code + '. Here is the payment screenshot.';
       window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
       var p = read('southery-pending', null);
-      if (p) { p.claimed = true; write('southery-pending', p); if (p.order) resave(p).then(function () { api({ claim: 'paid', code: p.code, token: p.order.token }); }); }
+      if (p) { p.claimed = true; write('southery-pending', p); if (tokenOf(p)) resave(p).then(function () { api({ claim: 'paid', code: p.code, token: tokenOf(p) }); }); }
       pp.hidden = true; var note = $('[data-proof-note]'); note.hidden = false; note.setAttribute('tabindex', '-1'); note.focus({ preventScroll: true });
       return;
     }

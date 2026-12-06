@@ -53,7 +53,7 @@ async function add(b) {
       log: [{ s: 'new', at: now }]
     };
     var ok = await L.redis(['SET', L.key(code), JSON.stringify(order), 'NX', 'EX', L.KEEP]);
-    if (ok === 'OK') { await L.redis([['ZADD', 'orders', now, code], ['INCR', L.REV]]); return order; }
+    if (ok === 'OK') { await L.redis([['ZADD', 'orders', now, code], ['ZREMRANGEBYSCORE', 'orders', '-inf', now - L.KEEP * 1000], ['INCR', L.REV]]); return order; }
   }
   throw new Error('no code');
 }

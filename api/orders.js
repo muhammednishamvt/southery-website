@@ -74,7 +74,7 @@ module.exports = async function (req, res) {
     };
     var ok = await L.redis(['SET', L.key(code), JSON.stringify(order), 'NX', 'EX', L.KEEP]);
     if (ok !== 'OK') return L.send(res, 200, { ok: true, exists: true }); // the safety-net resend of an order already saved
-    await L.redis([['ZADD', 'orders', now, code], ['INCR', L.REV]]);
+    await L.redis([['ZADD', 'orders', now, code], ['ZREMRANGEBYSCORE', 'orders', '-inf', now - L.KEEP * 1000], ['INCR', L.REV]]);
     return L.send(res, 200, { ok: true });
   } catch (e) {
     return L.send(res, 500, { error: 'server' });
