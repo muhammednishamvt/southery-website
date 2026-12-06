@@ -149,7 +149,9 @@ still arrives. The Yes/No answer is saved too. Orders keep 100 days (enough to e
 (picker in the header, default 30, remembered as `southery-kitchen-days`; outside the Active tab orders are grouped under day
 headings with the day's count and total), checks every 10 s on screen and 30 s in the
 background (one storage read per check, via the `orders:rev` change counter; the full list loads only when it changes),
-chimes and shows a gold banner for new orders, and moves orders New → Preparing → Out for delivery → Delivered (or
+rings an order bell (three strikes, again every 15 s until someone taps "Got it" or moves the new orders on, at most
+10 minutes; "Sound on" plays it once as a test; browsers block sound until the screen is touched, so the desk asks for one tap)
+and shows a gold banner for new orders, and moves orders New → Preparing → Out for delivery → Delivered (or
 Cancelled), one at a time or several selected together, with a Paid toggle. Orders the customer said they didn't send
 sit under "Not sent". `/track` shows the customer the steps and checks every 30 s while on screen (paused in the background). Order codes are `SO-DDMM-XXXXX`.
 Checkout asks for a phone number (for the rider).

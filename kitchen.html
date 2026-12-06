@@ -28,6 +28,7 @@
   .k-tabs button[aria-pressed=true] { background: var(--ivory); color: var(--green); border-color: var(--ivory); font-weight: 700; }
   .k-tabs b { font-weight: 700; margin-left: 6px; opacity: .8; }
   .k-alert { position: sticky; top: 12px; z-index: 5; margin-bottom: 16px; padding: 14px 18px; border-radius: 16px; background: var(--gold); color: var(--green); font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 12px 30px rgba(4,12,9,.4); }
+  .k-bell { margin-bottom: 16px; padding: 12px 16px; border-radius: 14px; border: 1px dashed var(--gold); color: var(--ivory); font-size: 15px; }
   .k-alert button { background: none; border: 0; font-weight: 700; text-decoration: underline; cursor: pointer; color: inherit; }
   .k-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; align-items: start; }
   .k-empty { color: var(--ivory-soft); padding: 40px 0; text-align: center; grid-column: 1 / -1; }
@@ -136,6 +137,7 @@
       <button class="btn btn--ghost btn--sm" type="button" data-sound aria-pressed="true">Sound on</button>
       <button class="btn btn--ghost btn--sm" type="button" data-lock-btn>Lock</button>
     </header>
+    <p class="k-bell" data-bell-note role="status" hidden>Tap anywhere on this screen to turn the order bell on.</p>
     <div class="k-alert" data-alert role="status" hidden><span data-alert-text></span><button type="button" data-alert-close>Got it</button></div>
     <nav class="k-tabs" aria-label="Filter orders" data-tabs></nav>
     <p class="k-err" data-load-err role="alert" hidden></p>
@@ -273,7 +275,7 @@
   function start() {
     call('GET').then(function (j) {
       try { localStorage.setItem('southery-kitchen-pin', pin); } catch (e) {}
-      $('[data-lock]').hidden = true; $('[data-desk]').hidden = false;
+      $('[data-lock]').hidden = true; $('[data-desk]').hidden = false; paintBellNote();
       got(j); schedule();
     }, fail);
   }
@@ -286,22 +288,38 @@
   /* ---------- New-order alert ---------- */
   var ctx = null;
   function unlockAudio() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) {} }
-  function chime() {
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    if (!sound || !ctx) return;
-    [0, 0.22].forEach(function (d, i) {
-      var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d;
-      o.type = 'sine'; o.frequency.value = i ? 880 : 660;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.55);
+  // The order bell: three strikes of a bell (C6 with a bell's uneven overtones), loud enough for a busy kitchen
+  var BELL = 1046, PARTIALS = [[1, 0.5], [2.0, 0.22], [2.76, 0.16], [4.07, 0.08], [5.4, 0.05]];
+  function bell() {
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+    if (!sound || !ctx || ctx.state !== 'running') return;
+    [0, 0.45, 0.9].forEach(function (d) {
+      var t = ctx.currentTime + d;
+      PARTIALS.forEach(function (pt) {
+        var o = ctx.createOscillator(), g = ctx.createGain(), len = 1.8 / pt[0] + 0.4;
+        o.type = 'sine'; o.frequency.value = BELL * pt[0];
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pt[1], t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + len + 0.05);
+      });
     });
   }
-  document.addEventListener('pointerdown', unlockAudio);
+  // Keeps ringing every 15 s until someone taps "Got it" or moves the new orders on (at most 10 minutes)
+  var ringTimer = null, ringUntil = 0;
+  function ring() { bell(); clearInterval(ringTimer); ringUntil = Date.now() + 600000; ringTimer = setInterval(function () { if (Date.now() > ringUntil) return stopRing(); bell(); }, 15000); }
+  function stopRing() { clearInterval(ringTimer); ringTimer = null; }
+  // Browsers block sound until someone touches the page: say so, instead of staying silent
+  function paintBellNote() { $('[data-bell-note]').hidden = !(sound && (!ctx || ctx.state !== 'running')); }
+  document.addEventListener('pointerdown', function () { unlockAudio(); setTimeout(paintBellNote, 100); });
   var sb = $('[data-sound]');
   function paintSound() { sb.setAttribute('aria-pressed', sound ? 'true' : 'false'); sb.textContent = sound ? 'Sound on' : 'Sound off'; }
-  sb.addEventListener('click', function () { sound = !sound; try { localStorage.setItem('southery-kitchen-sound', sound ? 'on' : 'off'); } catch (e) {} paintSound(); });
+  sb.addEventListener('click', function () {
+    sound = !sound; try { localStorage.setItem('southery-kitchen-sound', sound ? 'on' : 'off'); } catch (e) {}
+    paintSound();
+    if (sound) { unlockAudio(); setTimeout(bell, 60); } else stopRing(); // one ring so the team hears it works
+    setTimeout(paintBellNote, 100);
+  });
   paintSound();
-  $('[data-alert-close]').addEventListener('click', function () { $('[data-alert]').hidden = true; fresh = {}; render(); document.title = 'Order desk — Southery'; });
+  $('[data-alert-close]').addEventListener('click', function () { stopRing(); $('[data-alert]').hidden = true; fresh = {}; render(); document.title = 'Order desk — Southery'; });
 
   function got(j) {
     $('[data-load-err]').hidden = true;
@@ -316,14 +334,14 @@
         added.forEach(function (o) { fresh[o.code] = 1; });
         var n = Object.keys(fresh).length;
         $('[data-alert-text]').textContent = n === 1 ? 'New order ' + added[0].code + ' from ' + (added[0].name || 'a customer') : n + ' new orders';
-        $('[data-alert]').hidden = false; document.title = '(' + n + ') Order desk — Southery'; chime();
+        $('[data-alert]').hidden = false; document.title = '(' + n + ') Order desk — Southery'; ring();
       }
       // a customer tapped "I've paid. Send the screenshot"
       var claims = orders.filter(function (o) { return o.payClaim && !o.paid && !claimed[o.code]; });
       if (claims.length && !added.length) {
         claims.forEach(function (o) { fresh[o.code] = 1; });
         $('[data-alert-text]').textContent = claims.length === 1 ? 'Payment screenshot coming for ' + claims[0].code + '. Check the UPI app.' : claims.length + ' customers say they’ve paid. Check the UPI app.';
-        $('[data-alert]').hidden = false; chime();
+        $('[data-alert]').hidden = false; ring();
       }
     }
     seen = {}; orders.forEach(function (o) { seen[o.code] = 1; if (o.payClaim) claimed[o.code] = 1; });
@@ -427,6 +445,7 @@
     call('POST', { codes: codes, status: change.status, paid: change.paid, confirmed: change.confirmed }).then(function (j) {
       rev = null; // our own change bumped the counter; take the full list on the next check
       j.orders.forEach(function (u) { orders = orders.map(function (o) { return o.code === u.code ? u : o; }); delete fresh[u.code]; });
+      if (!Object.keys(fresh).length) stopRing(); // every new order has been dealt with
       render();
     }, fail);
   }
