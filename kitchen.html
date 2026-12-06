@@ -70,6 +70,28 @@
   .k-bulk { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10; width: min(760px, calc(100% - 24px)); padding: 12px; border-radius: 24px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--glass-solid); }
   .k-bulk p { font-weight: 700; margin: 0 auto 0 8px; }
   .k-bulk .btn { height: 44px; padding: 0 16px; font-size: 15px; }
+  .k-range { height: 40px; border-radius: 999px; border: 1px solid var(--ivory-faint); background: rgba(253,247,227,0.04); color: var(--ivory); font: inherit; font-size: 15px; padding: 0 14px; }
+  .k-range option, .k-dlg select option { color: #132721; }
+  .k-day { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 10px 0 -4px; padding-bottom: 6px; border-bottom: 1px solid var(--ivory-faint); font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+  .k-day:first-child { margin-top: 0; }
+  .k-day span { font-size: 14px; font-weight: 400; color: var(--ivory-soft); }
+  .k-dlg { width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 0; border: 0; border-radius: 28px; color: var(--ivory); background: rgba(12,26,21,0.97); box-shadow: 0 0 0 1px var(--glass-rim), 0 40px 80px rgba(0,0,0,.5); }
+  .k-dlg::backdrop { background: rgba(6,14,11,0.6); }
+  .k-dlg form { padding: 24px; display: grid; gap: 14px; }
+  .k-dlg h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+  .k-dlg p.k-hint { color: var(--ivory-soft); font-size: 15px; margin-top: -6px; }
+  .k-field { display: grid; gap: 6px; font-size: 14px; color: var(--ivory-soft); }
+  .k-field input, .k-field textarea, .k-field select, .k-row input { width: 100%; min-width: 0; height: 46px; border-radius: 14px; border: 1px solid rgba(253,247,227,0.3); background: rgba(253,247,227,0.06); color: var(--ivory); font: inherit; font-size: 16px; padding: 0 12px; }
+  .k-field textarea { height: 72px; padding: 10px 12px; resize: vertical; }
+  .k-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .k-rows { display: grid; gap: 8px; }
+  .k-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 96px 40px; gap: 8px; align-items: center; }
+  .k-row button { width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--ivory-faint); background: transparent; cursor: pointer; font-size: 18px; }
+  .k-total { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 800; padding-top: 4px; border-top: 1px solid var(--ivory-faint); }
+  .k-check { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+  .k-check input { width: 20px; height: 20px; accent-color: var(--gold); }
+  .k-dlg-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .k-flag--desk { background: rgba(253,247,227,0.06); border-left: 3px solid var(--ivory-soft); color: var(--ivory); }
   @media (hover: hover) { .k-paid:hover { border-color: var(--ivory); } .k-tabs button:hover { border-color: var(--ivory); } }
   @media (max-width: 560px) {
     .k-list { grid-template-columns: minmax(0, 1fr); }
@@ -78,6 +100,8 @@
     .k-act { grid-template-columns: minmax(0, 1fr) minmax(0, 132px); }
     .k-bulk p { width: 100%; margin: 0 0 4px 4px; }
     .k-bulk .btn { flex: 1 1 auto; }
+    .k-two { grid-template-columns: 1fr; }
+    .k-row { grid-template-columns: 52px minmax(0, 1fr) 80px 40px; }
   }
 </style>
 </head>
@@ -100,6 +124,15 @@
       <img src="/assets/logo/southery-script-ivory.svg" alt="Southery" width="150" height="30">
       <h1>Order desk</h1>
       <small data-updated aria-live="polite"></small>
+      <button class="btn btn--ivory btn--sm" type="button" data-add-open>+ Add order</button>
+      <button class="btn btn--ghost btn--sm" type="button" data-export-open>Export to Excel</button>
+      <label class="vh" for="k-range">Show orders from</label>
+      <select class="k-range" id="k-range" data-range>
+        <option value="1">Last 24 hours</option>
+        <option value="2">Last 2 days</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+      </select>
       <button class="btn btn--ghost btn--sm" type="button" data-sound aria-pressed="true">Sound on</button>
       <button class="btn btn--ghost btn--sm" type="button" data-lock-btn>Lock</button>
     </header>
@@ -108,6 +141,49 @@
     <p class="k-err" data-load-err role="alert" hidden></p>
     <div class="k-list" data-list aria-live="polite"></div>
   </div>
+
+  <dialog class="k-dlg" data-add aria-labelledby="add-title">
+    <form method="dialog" data-add-form novalidate>
+      <h2 id="add-title">Add an order</h2>
+      <p class="k-hint">For orders that came straight to WhatsApp or by phone. It goes on the desk as New.</p>
+      <div class="k-two">
+        <label class="k-field">Customer name<input name="name" autocomplete="off" required></label>
+        <label class="k-field">Phone<input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>
+      </div>
+      <label class="k-field">Address<textarea name="address"></textarea></label>
+      <div class="k-two">
+        <label class="k-field">Delivery<select name="zone"><option value="free">Free, within 3 km</option><option value="porter">Porter, beyond 3 km</option><option value="pickup">Pickup</option><option value="unsure">Not sure yet</option></select></label>
+        <label class="k-field">Came by<select name="source"><option value="whatsapp">WhatsApp</option><option value="phone">Phone call</option><option value="other">Other</option></select></label>
+      </div>
+      <fieldset class="k-rows" style="border:0;padding:0;margin:0">
+        <legend class="k-field" style="margin-bottom:6px">Dishes (quantity, dish, amount in ₹)</legend>
+        <div class="k-rows" data-rows></div>
+        <button type="button" class="btn btn--ghost btn--sm" data-row-add style="justify-self:start">+ Add another dish</button>
+      </fieldset>
+      <datalist id="dishes"></datalist>
+      <label class="k-field">Note for the kitchen<input name="note" autocomplete="off"></label>
+      <div class="k-total"><span>Total</span><span data-add-total>₹0</span></div>
+      <label class="k-check"><input type="checkbox" name="paid"> Already paid (checked in the UPI app)</label>
+      <p class="k-err" data-add-err role="alert" hidden></p>
+      <div class="k-dlg-actions">
+        <button type="button" class="btn btn--ghost" data-add-cancel>Cancel</button>
+        <button type="submit" class="btn btn--gold" data-add-save>Add order</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="k-dlg" data-export aria-labelledby="export-title">
+    <form method="dialog" data-export-form>
+      <h2 id="export-title">Export orders to Excel</h2>
+      <p class="k-hint">One file for the month: every order, every dish, and a customer list with phone numbers and totals. It holds customers’ personal details, so keep it private.</p>
+      <label class="k-field">Month<select name="month" data-months></select></label>
+      <p class="k-err" data-export-err role="alert" hidden></p>
+      <div class="k-dlg-actions">
+        <button type="button" class="btn btn--ghost" data-export-cancel>Cancel</button>
+        <button type="submit" class="btn btn--gold" data-export-go>Download Excel</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="k-bulk pane" data-bulk hidden>
     <p data-bulk-count></p>
@@ -137,8 +213,12 @@
     ['cancelled', 'Cancelled', function (o) { return o.status === 'cancelled'; }],
     ['notsent', 'Not sent', function (o) { return o.sent === false && o.status === 'new'; }]
   ];
-  var pin = null, orders = [], filter = 'active', picked = {}, seen = null, fresh = {}, timer = null, sound = true, rev = null, claimed = {};
-  try { pin = localStorage.getItem('southery-kitchen-pin'); sound = localStorage.getItem('southery-kitchen-sound') !== 'off'; } catch (e) {}
+  var pin = null, orders = [], filter = 'active', picked = {}, seen = null, fresh = {}, timer = null, sound = true, rev = null, claimed = {}, days = 30;
+  try {
+    pin = localStorage.getItem('southery-kitchen-pin'); sound = localStorage.getItem('southery-kitchen-sound') !== 'off';
+    days = Number(localStorage.getItem('southery-kitchen-days')) || 30;
+  } catch (e) {}
+  var SOURCE = { whatsapp: 'WhatsApp', phone: 'a phone call', other: 'another way' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function rupee(n) { return n == null ? '' : '₹' + Math.round(n).toLocaleString('en-IN'); }
@@ -149,10 +229,18 @@
     var d = new Date(t), today = new Date();
     return (d.toDateString() === today.toDateString() ? 'today ' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ') + clock(t);
   }
+  function dayLabel(t) {
+    var d = new Date(t), today = new Date(), y = new Date(Date.now() - 86400000);
+    if (d.toDateString() === today.toDateString()) return 'Today';
+    if (d.toDateString() === y.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
   function digits(p) { var d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; }
 
   function call(method, data) {
-    return fetch('/api/kitchen' + (method === 'GET' ? '?days=2' + (rev === null ? '' : '&rev=' + rev) : ''), {
+    var url = '/api/kitchen' + (method === 'GET' ? '?days=' + days + (rev === null ? '' : '&rev=' + rev) : method === 'MONTH' ? '?month=' + data : '');
+    if (method === 'MONTH') { method = 'GET'; data = null; }
+    return fetch(url, {
       method: method, headers: { 'x-kitchen-pin': pin || '', 'Content-Type': 'application/json' },
       body: method === 'GET' ? undefined : JSON.stringify(data)
     }).then(function (r) {
@@ -255,7 +343,18 @@
     var test = FILTERS.filter(function (f) { return f[0] === filter; })[0][2];
     var list = orders.filter(test);
     if (filter === 'active') list.sort(function (a, b) { return a.at - b.at; }); // oldest first: cook in order
-    $('[data-list]').innerHTML = list.length ? list.map(card).join('') : '<p class="k-empty">No orders here right now.</p>';
+    var html = '', lastDay = null;
+    list.forEach(function (o) {
+      var d = dayLabel(o.at);
+      if (filter !== 'active' && d !== lastDay) {
+        var same = list.filter(function (x) { return dayLabel(x.at) === d; });
+        var sum = same.filter(function (x) { return x.status !== 'cancelled'; }).reduce(function (t, x) { return t + (x.total || 0); }, 0);
+        html += '<h2 class="k-day">' + d + '<span>' + same.length + (same.length === 1 ? ' order' : ' orders') + ' · ' + rupee(sum) + '</span></h2>';
+        lastDay = d;
+      }
+      html += card(o);
+    });
+    $('[data-list]').innerHTML = list.length ? html : '<p class="k-empty">No orders here ' + (days === 1 ? 'in the last 24 hours' : 'in the last ' + days + ' days') + '.</p>';
     paintBulk();
   }
   // Payment: the customer's "I've paid" note, and once marked Paid, the confirmation to send them
@@ -272,13 +371,14 @@
   function confirmText(o) {
     var first = String(o.name || '').split(' ')[0];
     var next = o.status === 'out' ? 'It’s on its way to you.' : o.status === 'delivered' ? 'Thank you for ordering with us.' : 'Your food is being prepared.';
+    if (o.zone === 'pickup' && o.status !== 'delivered') next += ' We’ll message you when it’s ready to pick up.';
     if (o.zone === 'porter' && o.status !== 'delivered') next += ' We’re booking Porter for the delivery. Please pay the delivery fare to the rider by UPI.';
     return 'Hi' + (first ? ' ' + first : '') + ', we’ve received your payment of ' + rupee(o.total) + ' for order ' + o.code + '. Thank you. ' + next +
       (o.token ? '\nFollow your order: ' + location.origin + '/track?o=' + o.code + '&t=' + o.token : '') + '\n\nSouthery';
   }
   function payBlock(o) {
     if (o.status === 'cancelled') return '';
-    var porter = o.zone !== 'free' && ['new', 'preparing'].indexOf(o.status) >= 0
+    var porter = o.zone !== 'free' && o.zone !== 'pickup' && ['new', 'preparing'].indexOf(o.status) >= 0
       ? '<p class="k-flag">' + (o.paid ? (o.zone === 'porter' ? 'Paid. Book Porter now. The customer pays the fare to the rider.' : 'Paid. Check the distance; beyond 3 km, book Porter. The customer pays the fare to the rider.') : 'Book Porter only after the payment is confirmed.') + '</p>' : '';
     return porter + payOnly(o);
   }
@@ -295,7 +395,8 @@
     var flag = o.sent === false ? '<p class="k-flag k-flag--no">The customer said they didn’t send this on WhatsApp.</p>'
       : o.sent === null && o.status === 'new' ? '<p class="k-flag">Not confirmed yet. Check WhatsApp for the message.</p>' : '';
     var map = o.lat != null ? '<a class="btn btn--ghost btn--xs" href="https://maps.google.com/?q=' + o.lat + ',' + o.lng + '" target="_blank" rel="noopener">Map</a>' : '';
-    var dist = o.zone === 'free' ? 'Free delivery' : o.zone === 'porter' ? 'Porter' : 'Distance not sure';
+    var dist = o.zone === 'free' ? 'Free delivery' : o.zone === 'porter' ? 'Porter' : o.zone === 'pickup' ? 'Pickup' : 'Distance not sure';
+    if (o.manual) flag += '<p class="k-flag k-flag--desk">Added on the desk. It came by ' + (SOURCE[o.source] || 'WhatsApp') + '.</p>';
     if (o.km != null) dist += ' · ' + o.km.toFixed(1) + ' km';
     var next = NEXT[o.status];
     return '<article class="k-card pane' + (fresh[o.code] ? ' is-new' : '') + (picked[o.code] ? ' is-picked' : '') + '" data-code="' + esc(o.code) + '">' +
@@ -311,7 +412,7 @@
         return '<li><span class="q">' + i.q + '×</span><span>' + esc(i.name) + (i.opts ? '<small>' + esc(i.opts) + '</small>' : '') + '</span><span>' + rupee(i.amount) + '</span></li>';
       }).join('') + '</ul>' +
       (o.note ? '<p class="k-note">' + esc(o.note) + '</p>' : '') +
-      '<div class="k-sum"><div><strong>' + rupee(o.total) + '</strong> <span>' + (o.zone === 'free' ? '' : 'food only; delivery paid to the rider') + '</span></div>' +
+      '<div class="k-sum"><div><strong>' + rupee(o.total) + '</strong> <span>' + (o.zone === 'free' || o.zone === 'pickup' ? '' : 'food only; delivery paid to the rider') + '</span></div>' +
         '<button type="button" class="k-paid" data-paid aria-pressed="' + !!o.paid + '">' + (o.paid ? 'Paid' : 'Not paid') + '</button></div>' +
       payBlock(o) + reviewBlock(o) +
       '<div class="k-act">' +
@@ -360,6 +461,214 @@
     else if (e.target.closest('[data-bulk-paid]')) { update(codes, { paid: true }); picked = {}; }
     else if (e.target.closest('[data-bulk-clear]')) { picked = {}; render(); }
   });
+
+  /* ---------- How far back the desk shows ---------- */
+  var rangeEl = $('[data-range]');
+  if ([1, 2, 7, 30].indexOf(days) < 0) days = 30;
+  rangeEl.value = String(days);
+  rangeEl.addEventListener('change', function () {
+    days = Number(rangeEl.value) || 30;
+    try { localStorage.setItem('southery-kitchen-days', String(days)); } catch (e) {}
+    rev = null; clearTimeout(timer); poll();
+  });
+
+  /* ---------- + Add order (orders that came straight to WhatsApp or by phone) ---------- */
+  var addDlg = $('[data-add]'), addForm = $('[data-add-form]'), rowsEl = $('[data-rows]'), menu = [];
+  fetch('/menu.json').then(function (r) { return r.json(); }).then(function (m) {
+    menu = m;
+    $('#dishes').innerHTML = m.map(function (d) { return '<option value="' + esc(d.name) + '">' + (d.price ? rupee(d.price) : 'Ask') + ' · ' + esc(d.cat || '') + '</option>'; }).join('');
+  }, function () {});
+  function priceOf(name) { var d = menu.filter(function (x) { return x.name.toLowerCase() === String(name).trim().toLowerCase(); })[0]; return d && d.price; }
+  function addRow() {
+    var n = rowsEl.children.length + 1;
+    rowsEl.insertAdjacentHTML('beforeend', '<div class="k-row">' +
+      '<input type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="Quantity, dish ' + n + '" data-q>' +
+      '<input list="dishes" autocomplete="off" aria-label="Dish ' + n + '" placeholder="Start typing a dish" data-dish>' +
+      '<input type="number" inputmode="numeric" min="0" aria-label="Amount in rupees, dish ' + n + '" placeholder="₹" data-amt>' +
+      '<button type="button" aria-label="Remove dish ' + n + '" data-row-del>×</button></div>');
+  }
+  function rows() {
+    return Array.prototype.map.call(rowsEl.children, function (r) {
+      return { q: Number($('[data-q]', r).value) || 1, name: $('[data-dish]', r).value.trim(), amount: Number($('[data-amt]', r).value) || 0, el: r };
+    });
+  }
+  function addTotal() { var t = rows().reduce(function (s, r) { return s + (r.name ? r.amount : 0); }, 0); $('[data-add-total]').textContent = rupee(t); return t; }
+  rowsEl.addEventListener('input', function (e) {
+    var r = e.target.closest('.k-row'); if (!r) return;
+    if (e.target.matches('[data-dish]') || e.target.matches('[data-q]')) {
+      var amt = $('[data-amt]', r), price = priceOf($('[data-dish]', r).value);
+      // fill the amount from the menu price, unless someone typed their own amount
+      if (price && (!amt.value || amt.dataset.auto)) { amt.value = price * (Number($('[data-q]', r).value) || 1); amt.dataset.auto = '1'; }
+    }
+    if (e.target.matches('[data-amt]')) delete e.target.dataset.auto;
+    addTotal();
+  });
+  rowsEl.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-row-del]')) return;
+    var row = e.target.closest('.k-row');
+    if (rowsEl.children.length > 1) row.remove(); else { $('[data-dish]', row).value = ''; $('[data-amt]', row).value = ''; $('[data-q]', row).value = 1; }
+    addTotal();
+  });
+  $('[data-row-add]').addEventListener('click', function () { addRow(); $('[data-dish]', rowsEl.lastElementChild).focus(); });
+  $('[data-add-open]').addEventListener('click', function () {
+    addForm.reset(); rowsEl.innerHTML = ''; addRow(); addTotal(); $('[data-add-err]').hidden = true;
+    addDlg.showModal(); addForm.name.focus();
+  });
+  $('[data-add-cancel]').addEventListener('click', function () { addDlg.close(); });
+  addForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('[data-add-err]'), list = rows().filter(function (r) { return r.name; });
+    var problem = !addForm.name.value.trim() ? ['Add the customer’s name.', addForm.name]
+      : !list.length ? ['Add at least one dish.', $('[data-dish]', rowsEl)] : null;
+    if (problem) { err.hidden = false; err.textContent = problem[0]; problem[1].focus(); return; }
+    err.hidden = true;
+    var btn = $('[data-add-save]'); btn.disabled = true; btn.textContent = 'Adding…';
+    call('POST', { add: {
+      name: addForm.name.value, phone: addForm.phone.value, address: addForm.address.value, note: addForm.note.value,
+      zone: addForm.zone.value, source: addForm.source.value, paid: addForm.paid.checked, total: addTotal(),
+      items: list.map(function (r) { return { q: r.q, name: r.name, amount: r.amount }; })
+    } }).then(function (j) {
+      var o = j.orders[0];
+      seen = seen || {}; seen[o.code] = 1; // our own order: no chime
+      orders = [o].concat(orders); rev = null; filter = 'active'; render();
+      addDlg.close();
+      $('[data-alert-text]').textContent = 'Added order ' + o.code + ' for ' + o.name + '.'; $('[data-alert]').hidden = false;
+    }, function (x) {
+      if (x && (x.kind === 'pin' || x.kind === 'locked' || x.kind === 'setup')) { addDlg.close(); return fail(x); }
+      err.hidden = false; err.textContent = 'Couldn’t add the order. Check the connection and try again.';
+    }).then(function () { btn.disabled = false; btn.textContent = 'Add order'; });
+  });
+
+  /* ---------- Export a month to Excel ---------- */
+  var expDlg = $('[data-export]'), expForm = $('[data-export-form]');
+  function monthKey(d) { return d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1); }
+  $('[data-export-open]').addEventListener('click', function () {
+    var now = new Date(), opts = '';
+    for (var i = 0; i < 3; i++) { // orders are kept 100 days: this month and the two before
+      var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      opts += '<option value="' + monthKey(d) + '"' + (i === 1 ? ' selected' : '') + '>' + d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) + (i === 0 ? ' (so far)' : '') + '</option>';
+    }
+    $('[data-months]').innerHTML = opts; $('[data-export-err]').hidden = true; expDlg.showModal();
+  });
+  $('[data-export-cancel]').addEventListener('click', function () { expDlg.close(); });
+  expForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var m = expForm.month.value, btn = $('[data-export-go]'), err = $('[data-export-err]');
+    btn.disabled = true; btn.textContent = 'Preparing…'; err.hidden = true;
+    call('MONTH', m).then(function (j) {
+      if (!j.orders.length) { err.hidden = false; err.textContent = 'No orders in that month.'; return; }
+      var blob = workbook(j.orders), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'southery-orders-' + m + '.xlsx';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      expDlg.close();
+    }, function (x) {
+      if (x && (x.kind === 'pin' || x.kind === 'locked' || x.kind === 'setup')) { expDlg.close(); return fail(x); }
+      err.hidden = false; err.textContent = 'Couldn’t fetch the orders. Check the connection and try again.';
+    }).then(function () { btn.disabled = false; btn.textContent = 'Download Excel'; });
+  });
+
+  // The workbook: Orders, Dishes and Customers sheets, built here as a real .xlsx (no library needed)
+  var ZONE = { free: 'Free (within 3 km)', porter: 'Porter', pickup: 'Pickup', unsure: 'Not sure' };
+  function excelDate(t) { return (t + 330 * 60000) / 86400000 + 25569; } // India time
+  function phoneKey(p) { var d = String(p || '').replace(/\D/g, ''); return d.slice(-10); }
+  function workbook(list) {
+    var D = { t: 'd' }, N = { t: 'n' }, S = { t: 's' };
+    var ordersSheet = {
+      name: 'Orders',
+      cols: [['Date and time', D, 18], ['Order code', S, 16], ['Status', S, 16], ['Paid', S, 8], ['Customer said they paid', S, 18], ['Customer', S, 22], ['Phone', S, 16], ['Address', S, 40], ['Delivery', S, 18], ['Distance (km)', N, 12], ['Dishes', S, 50], ['Dish count', N, 10], ['Total (₹)', N, 12], ['Note', S, 30], ['How it came', S, 20], ['Sent on WhatsApp', S, 16]],
+      rows: list.map(function (o) {
+        return [excelDate(o.at), o.code, STEPS[o.status] || o.status, o.paid ? 'Yes' : 'No', o.payClaim ? 'Yes' : '', o.name, o.phone, o.address, ZONE[o.zone] || '',
+          o.km == null ? '' : Math.round(o.km * 10) / 10,
+          o.items.map(function (i) { return i.q + ' × ' + i.name + (i.opts ? ' (' + i.opts + ')' : ''); }).join('; '),
+          o.items.reduce(function (n, i) { return n + i.q; }, 0), o.total == null ? '' : o.total, o.note,
+          o.manual ? 'Desk: ' + ({ whatsapp: 'WhatsApp', phone: 'Phone call', other: 'Other' }[o.source] || 'WhatsApp') : 'Website',
+          o.sent === true ? 'Yes' : o.sent === false ? 'No' : 'Not answered'];
+      })
+    };
+    var dishRows = [];
+    list.forEach(function (o) { o.items.forEach(function (i) { dishRows.push([excelDate(o.at), o.code, o.name, o.phone, i.q, i.name, i.opts || '', i.amount == null ? '' : i.amount, STEPS[o.status] || o.status]); }); });
+    var dishesSheet = { name: 'Dishes', cols: [['Date and time', D, 18], ['Order code', S, 16], ['Customer', S, 22], ['Phone', S, 16], ['Qty', N, 6], ['Dish', S, 30], ['Options', S, 36], ['Amount (₹)', N, 12], ['Order status', S, 16]], rows: dishRows };
+    var people = {}, order = [];
+    list.forEach(function (o) {
+      var k = phoneKey(o.phone) || 'name:' + String(o.name || '').toLowerCase();
+      var c = people[k] || (people[k] = (order.push(k), { name: o.name, phone: o.phone, n: 0, done: 0, spent: 0, first: o.at, last: o.at, address: o.address }));
+      var counts = o.status !== 'cancelled' && o.sent !== false;
+      if (counts) { c.n++; c.spent += o.total || 0; }
+      if (o.status === 'delivered') c.done++;
+      if (o.at >= c.last) { c.last = o.at; c.name = o.name || c.name; c.address = o.address || c.address; }
+      if (o.at < c.first) c.first = o.at;
+    });
+    var custRows = order.map(function (k) { var c = people[k]; return [c.name, c.phone, c.n, c.done, c.spent, excelDate(c.first), excelDate(c.last), c.address]; })
+      .sort(function (a, b) { return b[4] - a[4]; });
+    var custSheet = { name: 'Customers', cols: [['Customer', S, 22], ['Phone', S, 16], ['Orders', N, 8], ['Delivered', N, 10], ['Spent (₹)', N, 12], ['First order', D, 18], ['Last order', D, 18], ['Last address', S, 40]], rows: custRows };
+    return xlsx([ordersSheet, dishesSheet, custSheet]);
+  }
+
+  function xml(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+  function colName(i) { var s = ''; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function sheetXml(sh) {
+    var last = colName(sh.cols.length - 1) + (sh.rows.length + 1);
+    var head = '<row r="1">' + sh.cols.map(function (c, i) { return '<c r="' + colName(i) + '1" t="inlineStr" s="1"><is><t>' + xml(c[0]) + '</t></is></c>'; }).join('') + '</row>';
+    var body = sh.rows.map(function (r, ri) {
+      var n = ri + 2;
+      return '<row r="' + n + '">' + r.map(function (v, i) {
+        var ref = colName(i) + n, t = sh.cols[i][1].t;
+        if (v === '' || v == null) return '';
+        if ((t === 'n' || t === 'd') && typeof v === 'number') return '<c r="' + ref + '"' + (t === 'd' ? ' s="2"' : ' s="3"') + '><v>' + v + '</v></c>';
+        return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
+      }).join('') + '</row>';
+    }).join('');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<cols>' + sh.cols.map(function (c, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + c[2] + '" customWidth="1"/>'; }).join('') + '</cols>' +
+      '<sheetData>' + head + body + '</sheetData><autoFilter ref="A1:' + last + '"/></worksheet>';
+  }
+  function xlsx(sheets) {
+    var main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    var files = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="' + main + '" xmlns:r="' + rel + '"><sheets>' +
+        sheets.map(function (s, i) { return '<sheet name="' + xml(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' +
+        '<definedNames>' + sheets.map(function (s, i) { return '<definedName name="_xlnm._FilterDatabase" localSheetId="' + i + '" hidden="1">\'' + xml(s.name) + '\'!$A$1:$' + colName(s.cols.length - 1) + '$' + (s.rows.length + 1) + '</definedName>'; }).join('') + '</definedNames></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + rel + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+        '<Relationship Id="rId' + (sheets.length + 1) + '" Type="' + rel + '/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="' + main + '"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd mmm yyyy, hh:mm"/><numFmt numFmtId="165" formatCode="#,##0.##"/></numFmts>' +
+        '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+        '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']
+    ].concat(sheets.map(function (s, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', sheetXml(s)]; }));
+    return zip(files);
+  }
+  // A plain zip (stored, not compressed): enough for a workbook of a month's orders
+  var CRC = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files) {
+    var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+    var d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    function head(sig, size) { var v = new DataView(new ArrayBuffer(size)); v.setUint32(0, sig, true); return v; }
+    files.forEach(function (f) {
+      var name = enc.encode(f[0]), data = enc.encode(f[1]), crc = crc32(data);
+      var l = head(0x04034b50, 30);
+      l.setUint16(4, 20, true); l.setUint16(6, 0x0800, true); l.setUint16(8, 0, true); l.setUint16(10, time, true); l.setUint16(12, date, true);
+      l.setUint32(14, crc, true); l.setUint32(18, data.length, true); l.setUint32(22, data.length, true); l.setUint16(26, name.length, true); l.setUint16(28, 0, true);
+      var c = head(0x02014b50, 46);
+      c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, time, true); c.setUint16(14, date, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+      parts.push(l, name, data); central.push(c, name);
+      offset += 30 + name.length + data.length;
+    });
+    var cdSize = central.reduce(function (s, x) { return s + x.byteLength; }, 0);
+    var e = head(0x06054b50, 22);
+    e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [e]).map(function (x) { return x.buffer ? new Uint8Array(x.buffer, x.byteOffset || 0, x.byteLength) : x; }),
+      { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
 
   // keep "4 min ago" fresh between polls
   setInterval(function () { if (!$('[data-desk]').hidden) render(); }, 60000);

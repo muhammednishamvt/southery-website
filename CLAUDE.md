@@ -42,6 +42,7 @@ app.js            menu data, tabs, cart, options sheet, delivery check, WhatsApp
 vendor/qrcode.js  QR generator, loaded only when the cart opens or the payment step shows (not on every visit)
 scripts/          menu-snapshot.js (run after menu changes) and llms-head.md
 llms.txt          generated summary and menu for AI assistants
+menu.json         generated dish names and prices, used by the order desk's "+ Add order" suggestions
 favicon.svg       the Southery mark (also used as the placeholder when a dish has no photo)
 assets/
   fonts/          Cabinet Grotesk woff2 (400, 500, 700, 800)
@@ -70,7 +71,7 @@ assets/
   structured data (`menu-ld` markers in the head) and `llms.txt` (summary for AI assistants; its top part is
   `scripts/llms-head.md`). Search engines and AI assistants that don't run JavaScript read the menu from these.
   It also builds the dish pages `biriyani.html`, `malabar-dishes.html` and `combo-boxes.html` (served as /biriyani etc.)
-  from the menu plus their own words in `scripts/pages.js`, and rewrites `sitemap.xml`. Never edit those generated
+  from the menu plus their own words in `scripts/pages.js`, and rewrites `sitemap.xml` and `menu.json`. Never edit those generated
   files by hand. Their Order buttons link to `/#menu-<category id>`, which opens that tab and skips the greeting curtain.
 - `OPTION_SETS` and `DISH_OPTIONS`: customisation (curry choice, extras, sides), mirroring Swiggy/Zomato.
   `type: 'one'` picks exactly one (first is the default); `type: 'many'` are optional extras up to `max`.
@@ -139,14 +140,24 @@ asks "Did you send your order on WhatsApp?". Yes shows the payment step; No retu
 notice. The cart is cleared only after Yes, then "Start a new order". An unanswered order is remembered (`southery-pending`)
 and asked again when the cart is opened on a later visit.
 
-**Order desk** — when "Send order on WhatsApp" is tapped, the order is also saved (`POST /api/orders`) with a random
-token, and the WhatsApp message ends with a "Track this order" link. The Yes/No answer is saved too. Orders keep 60 days.
-`/kitchen` (shared PIN; 10 wrong tries locks that device for 15 minutes) lists the last two days, checks every 10 s on screen and 30 s in the
+**Order desk** — when "Send order on WhatsApp" is tapped, the order is saved (`POST /api/orders`) with a random
+token *before* WhatsApp opens (on phones the switch to WhatsApp can freeze the page), and the WhatsApp message ends with a
+"Track this order" link. The full order is also kept in `southery-pending` and sent again before the Yes/No answer, before
+"I've paid", and once on the next visit; the desk ignores a duplicate (same code), so an order whose first save was lost
+still arrives. The Yes/No answer is saved too. Orders keep 100 days (enough to export last month at any point).
+`/kitchen` (shared PIN; 10 wrong tries locks that device for 15 minutes) shows the last 24 hours, 2, 7 or 30 days
+(picker in the header, default 30, remembered as `southery-kitchen-days`; outside the Active tab orders are grouped under day
+headings with the day's count and total), checks every 10 s on screen and 30 s in the
 background (one storage read per check, via the `orders:rev` change counter; the full list loads only when it changes),
 chimes and shows a gold banner for new orders, and moves orders New → Preparing → Out for delivery → Delivered (or
 Cancelled), one at a time or several selected together, with a Paid toggle. Orders the customer said they didn't send
 sit under "Not sent". `/track` shows the customer the steps and checks every 30 s while on screen (paused in the background). Order codes are `SO-DDMM-XXXXX`.
 Checkout asks for a phone number (for the rider).
+"+ Add order" on the desk types in an order that came straight to WhatsApp or by phone (name, phone, address, delivery incl.
+Pickup, how it came, dishes with suggestions and prices from `menu.json`, note, "already paid"); it gets its own SO code and
+token, starts as New, and its card says "Added on the desk". "Export to Excel" downloads one month (this month or the two
+before, India time) as `southery-orders-YYYY-MM.xlsx`, built in the browser with no library: Orders, Dishes and Customers
+sheets (customers grouped by phone, with orders, delivered, spent, first and last order). It holds personal details: keep it private.
 Payment proof: the payment step has "I’ve paid. Send the screenshot", which opens our WhatsApp chat with a ready message
 (the customer attaches the screenshot there) and marks the order `payClaim` on the desk, which chimes and lists it under
 "Check payment". A screenshot is not proof on its own: the team checks the amount in the UPI app before marking Paid.
@@ -158,7 +169,7 @@ in `kitchen.html` (`REVIEW`) and `track.html`. Once an order is Delivered, `/tra
 offers "Ask for a Google review on WhatsApp" (prefilled message to the customer). Only ask real customers; never offer anything for a review.
 
 Browser storage keys: `southery-cart`, `southery-customer` (name, phone and address, remembered for next time), `southery-music`,
-`southery-pending`, `southery-installed` (and `southery-install-seen` in sessionStorage); on the kitchen page `southery-kitchen-pin` and `southery-kitchen-sound`.
+`southery-pending`, `southery-installed` (and `southery-install-seen` in sessionStorage); on the kitchen page `southery-kitchen-pin`, `southery-kitchen-sound` and `southery-kitchen-days`.
 
 ## Brand rules
 

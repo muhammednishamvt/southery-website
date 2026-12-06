@@ -58,10 +58,18 @@ function same(a, b) {
 }
 
 var STATUSES = ['new', 'preparing', 'out', 'delivered', 'cancelled'];
-var KEEP_DAYS = 60;
+var KEEP_DAYS = 100; // enough to export last month at any point in this month
 function key(code) { return 'order:' + code; }
 // Bumped on every change, so the order desk can ask "anything new?" with one cheap read.
 var REV = 'orders:rev';
 
+// Order codes: SO-DDMM-XXXXX, the date in India time
+function rand(n, chars) { var b = crypto.randomBytes(n), s = ''; for (var i = 0; i < n; i++) s += chars[b[i] % chars.length]; return s; }
+function newCode(now) {
+  var d = new Date(now + 330 * 60000), p = function (x) { return (x < 10 ? '0' : '') + x; };
+  return 'SO-' + p(d.getUTCDate()) + p(d.getUTCMonth() + 1) + '-' + rand(5, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789');
+}
+function newToken() { return rand(20, 'abcdefghijkmnpqrstuvwxyz23456789'); }
+
 module.exports = { configured: configured, redis: redis, send: send, body: body, query: query, ip: ip,
-  str: str, num: num, same: same, REV: REV, STATUSES: STATUSES, KEEP: KEEP_DAYS * 86400, key: key };
+  str: str, num: num, same: same, REV: REV, STATUSES: STATUSES, KEEP: KEEP_DAYS * 86400, key: key, newCode: newCode, newToken: newToken };

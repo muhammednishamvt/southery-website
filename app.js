@@ -533,10 +533,18 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   // Until then this stays false and checkout works exactly as before (WhatsApp only).
   var ordersOn = false;
   if (window.fetch) fetch('/api/orders').then(function (r) { return r.json(); }).then(function (j) { ordersOn = !!j.on; }, function () {});
+  // Always try to save (even if the "is the desk on?" check above hasn't answered yet). Resolves either way.
   function api(data) {
-    if (!ordersOn) return;
-    try { fetch('/api/orders', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); } catch (e) {}
+    return new Promise(function (done) {
+      try {
+        fetch('/api/orders', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+          .then(function () { done(); }, function () { done(); });
+      } catch (e) { done(); }
+    });
   }
+  // Safety net for the desk: send the saved order again before any later step (the desk ignores a duplicate),
+  // so an order whose first save was lost (WhatsApp took over the screen, a weak network) still arrives.
+  function resave(p) { return p && p.order ? api(p.order) : Promise.resolve(); }
   function upiLink(amount, code) {
     var q = 'pa=' + UPI.id + '&pn=' + encodeURIComponent(UPI.name) + '&cu=INR';
     if (amount) q += '&am=' + amount.toFixed(2) + '&tn=' + encodeURIComponent('Southery ' + code);
@@ -586,13 +594,15 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     if (where.lat != null) msg.push('Location: https://maps.google.com/?q=' + where.lat.toFixed(6) + ',' + where.lng.toFixed(6));
     if (note) msg.push('Note: ' + note);
     if (track) msg.push('', 'Track this order: ' + track);
+    // Save to the order desk first, then open WhatsApp: on phones the switch to WhatsApp can freeze this page
+    var order = { code: code, token: token, name: name, phone: phone, address: addr, note: note, zone: where.zone,
+      km: where.km, lat: where.lat, lng: where.lng, total: s.t,
+      items: s.ls.map(function (l) { return { q: l.q, name: l.d.name, opts: describe(l), amount: l.q * l.unit }; }) };
+    api(order);
     window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg.join('\n')), '_blank', 'noopener');
 
     // We can't see whether they pressed send inside WhatsApp, so ask before showing the payment step.
-    write('southery-pending', { code: code, free: free, token: track ? token : null });
-    api({ code: code, token: token, name: name, phone: phone, address: addr, note: note, zone: where.zone,
-      km: where.km, lat: where.lat, lng: where.lng, total: s.t,
-      items: s.ls.map(function (l) { return { q: l.q, name: l.d.name, opts: describe(l), amount: l.q * l.unit }; }) });
+    write('southery-pending', { code: code, free: free, token: track ? token : null, order: order });
     notice.hidden = true; pendEl.hidden = false; renderCart();
     $('.drawer__body').scrollTop = 0; $('[data-pending-title]').focus({ preventScroll: true });
   });
@@ -621,12 +631,12 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   $('[data-pending-yes]').addEventListener('click', function () {
     var p = read('southery-pending', null) || { code: orderCode(), free: where.zone === 'free' };
     p.sent = true; write('southery-pending', p);
-    if (p.token) api({ answer: true, code: p.code, token: p.token });
+    if (p.order) resave(p).then(function () { api({ answer: true, code: p.code, token: p.order.token }); });
     showPaid(p.code, p.free, p.token);
   });
   $('[data-pending-no]').addEventListener('click', function () {
     var p = read('southery-pending', null);
-    if (p && p.token) api({ answer: false, code: p.code, token: p.token });
+    if (p && p.order) resave(p).then(function () { api({ answer: false, code: p.code, token: p.order.token }); });
     try { localStorage.removeItem('southery-pending'); } catch (e) {}
     pendEl.hidden = true; notice.hidden = false; renderCart();
     $('.drawer__body').scrollTop = 0; notice.setAttribute('tabindex', '-1'); notice.focus({ preventScroll: true });
@@ -635,6 +645,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   // (or, if they already said Yes, show the payment step again)
   (function () {
     var p = read('southery-pending', null);
+    if (p && !p.resent) { resave(p); p.resent = true; write('southery-pending', p); }
     if (!p || totals().n === 0) return;
     if (p.sent) showPaid(p.code, p.free, p.token); else { pendEl.hidden = false; renderCart(); }
   })();
@@ -648,7 +659,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       var text = 'Hi Southery, I’ve paid ' + (amt ? rupee(Number(amt)) + ' ' : '') + 'for order ' + code + '. Here is the payment screenshot.';
       window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
       var p = read('southery-pending', null);
-      if (p) { p.claimed = true; write('southery-pending', p); if (p.token) api({ claim: 'paid', code: p.code, token: p.token }); }
+      if (p) { p.claimed = true; write('southery-pending', p); if (p.order) resave(p).then(function () { api({ claim: 'paid', code: p.code, token: p.order.token }); }); }
       pp.hidden = true; var note = $('[data-proof-note]'); note.hidden = false; note.setAttribute('tabindex', '-1'); note.focus({ preventScroll: true });
       return;
     }
