@@ -20,18 +20,18 @@ module.exports = [
     description: 'Beef roast, chicken fry, Chicken Varutharachathu, naadan curries and coconut-milk stews from our Edappally kitchen, delivered across Kochi.',
     h1: 'Malabar roasts, fries, curries and stews',
     intro: [
-      'The dishes you order porotta and appam for. Beef roasted down slowly with coconut slivers and curry leaves, chicken fried crisp at the edges, Chicken Varutharachathu in a gravy of slow-roasted coconut, and gentle coconut-milk stews.',
+      'The dishes a Malabar meal is built around. Beef roasted down slowly with coconut slivers and curry leaves, chicken fried crisp at the edges, Chicken Varutharachathu in a gravy of slow-roasted coconut, and gentle coconut-milk stews.',
       'Order them on their own, or as a full meal from our combo boxes.'
     ],
     cta: 'Order Malabar dishes'
   },
   {
     slug: 'combo-boxes', cat: 'boxes', label: 'Combo boxes',
-    title: 'Kerala combo boxes in Kochi: appam, puttu, porotta — Southery',
-    description: 'Appam, puttu, porotta, chapathi, neypathal, ghee rice or biriyani rice with chicken or beef curry, in one box. From {min}, delivered across Kochi from Edappally.',
+    title: 'Kerala combo boxes in Kochi: neypathal, puttu, ghee rice — Southery',
+    description: 'Neypathal, puttu, ghee rice or biriyani rice with chicken or beef curry, in one box. From {min}, delivered across Kochi from Edappally.',
     h1: 'Combo boxes: a Kerala meal in one box',
     intro: [
-      'Each box pairs a Kerala staple with a chicken or beef curry from our kitchen: lacy appam, steamed puttu, flaky Malabar porotta, soft chapathi, thin neypathal, ghee rice or biriyani rice.',
+      'Each box pairs a Kerala staple with a chicken or beef curry from our kitchen: thin neypathal, steamed puttu, ghee rice or biriyani rice.',
       'Boxes start at {min}.'
     ],
     cta: 'Order a combo box'

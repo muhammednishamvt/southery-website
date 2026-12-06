@@ -1,6 +1,6 @@
 # Southery
 
-> Southery is a Malabar cloud kitchen in Edappally, Kochi, Kerala. It cooks Malabar dum biriyani (chicken, beef, mutton, fish, prawns), Kerala roasts, curries and stews, and combo boxes with puttu, appam, porotta, chapathi, ghee rice and Neypathal, and delivers across Kochi.
+> Southery is a Malabar cloud kitchen in Edappally, Kochi, Kerala. It cooks Malabar dum biriyani (chicken, beef, mutton, fish, prawns), Kerala roasts, curries and stews, and combo boxes with Neypathal, puttu, ghee rice and biriyani rice, and delivers across Kochi.
 
 - Also known as: Southery Kitchen, Southery Cloud Kitchen (Southery Kitchen LLP).
 - Website and ordering: https://southery.cloud
