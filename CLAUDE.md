@@ -149,7 +149,9 @@ still arrives. The Yes/No answer is saved too. Orders keep 100 days (enough to e
 (picker in the header, default 30, remembered as `southery-kitchen-days`; outside the Active tab orders are grouped under day
 headings with the day's count and total), checks every 10 s on screen and 30 s in the
 background (one storage read per check, via the `orders:rev` change counter; the full list loads only when it changes),
-chimes and shows a gold banner for new orders, and moves orders New → Preparing → Out for delivery → Delivered (or
+rings an order bell (three strikes, again every 15 s until someone taps "Got it" or moves the new orders on, at most
+10 minutes; "Sound on" plays it once as a test; browsers block sound until the screen is touched, so the desk asks for one tap)
+and shows a gold banner for new orders, and moves orders New → Preparing → Out for delivery → Delivered (or
 Cancelled), one at a time or several selected together, with a Paid toggle. Orders the customer said they didn't send
 sit under "Not sent". `/track` shows the customer the steps and checks every 30 s while on screen (paused in the background). Order codes are `SO-DDMM-XXXXX`.
 Checkout asks for a phone number (for the rider).
@@ -159,8 +161,10 @@ token, starts as New, and its card says "Added on the desk". "Export to Excel" d
 before, India time) as `southery-orders-YYYY-MM.xlsx`, built in the browser with no library: Orders, Dishes and Customers
 sheets (customers grouped by phone, with orders, delivered, spent, first and last order). It holds personal details: keep it private.
 Payment proof: the payment step has "I’ve paid. Send the screenshot", which opens our WhatsApp chat with a ready message
-(the customer attaches the screenshot there) and marks the order `payClaim` on the desk, which chimes and lists it under
-"Check payment". A screenshot is not proof on its own: the team checks the amount in the UPI app before marking Paid.
+(the customer attaches the screenshot there) and marks the order `payClaim` on the desk, which rings the bell, then says out loud (once, browser voice, Indian English
+where the device has it, only with Sound on) "<total> rupees received from <name>. Please check the UPI app.", and lists it under
+"Check payment". The real "money landed" announcement comes from the UPI speaker on the account; a payment gateway
+(Razorpay or Cashfree) is planned later, which would let the desk confirm payments by itself. A screenshot is not proof on its own: the team checks the amount in the UPI app before marking Paid.
 The button is pressed once: afterwards it gives way to a thank-you note (no "send again"). Once Paid, the card offers "Send payment confirmation on WhatsApp" (prefilled message with the tracking link to the
 customer's number); the time it was sent is shown, and `/track` says "Payment received".
 
