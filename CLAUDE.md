@@ -42,7 +42,7 @@ app.js            menu data, tabs, cart, options sheet, delivery check, WhatsApp
 vendor/qrcode.js  QR generator, loaded only when the cart opens or the payment step shows (not on every visit)
 scripts/          menu-snapshot.js (run after menu changes) and llms-head.md
 llms.txt          generated summary and menu for AI assistants
-menu.json         generated dish names and prices, used by the order desk's "+ Add order" suggestions
+menu.json         generated dish ids, names and prices, used by the Order Desk ("+ Add order" suggestions, Stock switches)
 favicon.svg       the Southery mark (also used as the placeholder when a dish has no photo)
 assets/
   fonts/          Cabinet Grotesk woff2 (400, 500, 700, 800)
@@ -146,6 +146,7 @@ token *before* WhatsApp opens (on phones the switch to WhatsApp can freeze the p
 "Track this order" link. The full order is also kept in `southery-pending` and sent again before the Yes/No answer, before
 "I've paid", and once on the next visit; the desk ignores a duplicate (same code), so an order whose first save was lost
 still arrives. The Yes/No answer is saved too. Orders keep 100 days (enough to export last month at any point).
+**Stock** (header button, shows "N off"): a switch per dish, built from `menu.json`; the team switches a dish off when it runs out. Saved as `stock:off` in Redis (`POST /api/kitchen {stock:{id,on}}`), read by the site through `GET /api/orders` (`off`) on load and each time the cart opens: the dish card shows "Not available right now" with no Add, search says "Not available", and it is taken out of carts with a note in the drawer.
 `/kitchen` (shared PIN; 10 wrong tries locks that device for 15 minutes) shows the last 24 hours, 2, 7 or 30 days
 (picker in the header, default 30, remembered as `southery-kitchen-days`; outside the Active tab orders are grouped under day
 headings with the day's count and total), checks every 10 s on screen and 30 s in the

@@ -8,6 +8,7 @@
 // which keeps a desk left open all day well inside Upstash's free plan.
 //   POST /api/kitchen { codes: [...], status?, paid?, confirmed? } -> update one or several orders
 //                                                      (confirmed: the payment confirmation was sent on WhatsApp)
+//   POST /api/kitchen { stock: { id, on } }       -> switch a dish off (sold out) or back on; the website hides Add for it
 //   POST /api/kitchen { add: { name, phone, address, zone, items, total, note, source, paid } }
 //                                                   -> an order typed in on the desk (it came straight to WhatsApp or by phone)
 var L = require('./_lib');
@@ -84,6 +85,15 @@ module.exports = async function (req, res) {
 
     if (req.method !== 'POST') return L.send(res, 405, { error: 'method' });
     var b = await L.body(req);
+
+    if (b.stock && typeof b.stock === 'object') {
+      var id = String(b.stock.id || '');
+      if (!/^[a-z0-9-]{2,60}$/.test(id) || typeof b.stock.on !== 'boolean') return L.send(res, 400, { error: 'stock' });
+      var cur = await L.redis(['GET', L.STOCK]), off = cur ? JSON.parse(cur) : {};
+      if (b.stock.on) delete off[id]; else if (!off[id]) off[id] = Date.now();
+      await L.redis(['SET', L.STOCK, JSON.stringify(off)]);
+      return L.send(res, 200, { off: off });
+    }
 
     if (b.add && typeof b.add === 'object') {
       var made = await add(b.add);

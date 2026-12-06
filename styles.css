@@ -329,6 +329,9 @@ section[id] { scroll-margin-top: 24px; }
 /* ---------- Customisation sheet ---------- */
 .dish__price small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--ivory-soft); letter-spacing: 0; }
 .dish__ctl { display: inline-flex; align-items: center; gap: 10px; }
+/* Switched off on the Order Desk (out of stock): no Add, a plain label, the photo dimmed */
+.dish__off { font-size: 14px; font-weight: 700; color: var(--ivory-soft); text-align: right; }
+.dish.is-off .dish__photo, .dish.is-off h3, .row.is-off h3 { opacity: .55; }
 .dish__count { font-size: 13px; color: var(--gold); white-space: nowrap; }
 .btn--xs { height: 32px; padding: 0 14px; font-size: 14px; }
 .stepper--sm { height: 32px; } .stepper--sm button { width: 26px; height: 26px; font-size: 17px; }
