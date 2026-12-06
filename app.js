@@ -7,8 +7,8 @@ var WHATSAPP = '918610071212';
 
 var CATEGORIES = [
   { id: 'biriyani', name: 'Biriyani',
-    note: 'Mutton, fish and prawns biriyani are available only when you order directly from us. Message us on WhatsApp for fish and prawns sizes and prices.' },
-  { id: 'malabar', name: 'Malabar Dishes', note: 'Mutton stew is made to order. Message us on WhatsApp for the price.' },
+    note: 'Mutton, fish and prawns biriyani are available only when you order directly from us. Message us on WhatsApp for sizes and prices.' },
+  { id: 'malabar', name: 'Malabar Dishes' },
   { id: 'boxes', name: 'Boxes' },
   { id: 'rice', name: 'Extras', list: true },
   { id: 'drinks', name: 'Drinks', list: true }
@@ -19,7 +19,7 @@ var MENU = [
     desc: 'Chicken and Kaima rice, sealed and dum cooked in their own steam. Fried onions and cashew on top, raita and pickle on the side.' },
   { id: 'beef-dum-biriyani', cat: 'biriyani', name: 'Beef Dum Biriyani', price: 329, best: true,
     desc: 'Slow-cooked beef layered with Kaima rice and left on dum until every grain carries the masala.' },
-  { id: 'mutton-dum-biriyani', cat: 'biriyani', name: 'Mutton Dum Biriyani', price: 469,
+  { id: 'mutton-dum-biriyani', cat: 'biriyani', name: 'Mutton Dum Biriyani', price: null,
     desc: 'Tender mutton and Kaima rice, cooked low under a sealed lid. Deep, rich and worth the wait.' },
   { id: 'fish-biriyani', cat: 'biriyani', name: 'Fish Biriyani', price: null,
     desc: 'A masala-fried fish fillet laid over fragrant Kaima rice.' },
@@ -37,13 +37,9 @@ var MENU = [
   { id: 'chicken-varutharachathu', cat: 'malabar', name: 'Chicken Varutharachathu', price: 259,
     desc: 'Coconut and spices roasted slowly, ground fine, and simmered with chicken into a deep, nutty gravy.' },
   { id: 'beef-naadan-curry', cat: 'malabar', name: 'Beef Naadan Curry', price: 289,
-    desc: 'Beef in a homestyle Kerala gravy. The one you order porotta for.' },
+    desc: 'Beef in a homestyle Kerala gravy. Made for puttu, neypathal or ghee rice.' },
   { id: 'chicken-stew', cat: 'malabar', name: 'Chicken Stew', price: 269,
-    desc: 'Chicken simmered gently in coconut milk with whole spices. Mild, fragrant, and made for appam.' },
-  { id: 'beef-stew', cat: 'malabar', name: 'Beef Stew', price: 279,
-    desc: 'Tender beef and vegetables in a light coconut milk stew, peppery and gentle.' },
-  { id: 'mutton-stew', cat: 'malabar', name: 'Mutton Stew', price: null, ask: 'Ask for price',
-    desc: 'Mutton simmered slowly in coconut milk with pepper, ginger and curry leaves.' },
+    desc: 'Chicken simmered gently in coconut milk with whole spices. Mild, fragrant, and lovely with neypathal.' },
   { id: 'vegetable-stew', cat: 'malabar', name: 'Vegetable Stew', price: 149, veg: true,
     desc: 'Potato, carrot and beans in coconut milk, scented with green chilli and ginger.' },
 
@@ -59,31 +55,16 @@ var MENU = [
     desc: 'Soft, thin neypathal with Chicken Varutharachathu.' },
   { id: 'pathal-beef-combo', cat: 'boxes', name: 'Neypathal Beef Combo', price: 269,
     desc: 'Soft, thin neypathal with our beef curry.' },
-  { id: 'appam-chicken-combo', cat: 'boxes', name: 'Appam Chicken Combo', price: 229,
-    desc: 'Lacy appam, crisp at the edges and soft in the middle, with your choice of chicken curry.' },
-  { id: 'appam-beef-combo', cat: 'boxes', name: 'Appam Beef Combo', price: 259,
-    desc: 'Lacy appam, crisp at the edges and soft in the middle, with our beef curry.' },
   { id: 'puttu-chicken-combo', cat: 'boxes', name: 'Puttu Chicken Combo', price: 209,
     desc: 'Steamed rice and coconut puttu with your choice of chicken curry to pour over.' },
   { id: 'puttu-beef-combo', cat: 'boxes', name: 'Puttu Beef Combo', price: 239,
     desc: 'Steamed rice and coconut puttu with our beef curry to pour over.' },
-  { id: 'porotta-chicken-combo', cat: 'boxes', name: 'Porotta Chicken Combo', price: 249,
-    desc: 'Layered, flaky Malabar porotta with your choice of chicken curry. Best pulled apart by hand.' },
-  { id: 'porotta-beef-combo', cat: 'boxes', name: 'Porotta Beef Combo', price: 279,
-    desc: 'Layered, flaky Malabar porotta with our beef curry. The Kerala favourite.' },
-  { id: 'chapathi-chicken-combo', cat: 'boxes', name: 'Chapathi Chicken Combo', price: 209,
-    desc: 'Soft chapathi with your choice of chicken curry. Lighter, and just as satisfying.' },
-  { id: 'chapathi-beef-combo', cat: 'boxes', name: 'Chapathi Beef Combo', price: 239,
-    desc: 'Soft chapathi with our beef curry. Lighter, and just as satisfying.' },
 
   { id: 'ghee-rice', cat: 'rice', name: 'Ghee Rice', price: 189, desc: 'Kaima rice cooked in ghee with whole spices and fried onions.' },
   { id: 'biriyani-rice', cat: 'rice', name: 'Biriyani Rice', price: 199, desc: 'Our dum biriyani rice on its own, to pair with any roast or curry.' },
 
   { id: 'mint-lemon', cat: 'drinks', name: 'Mint Lemon', price: 60, desc: 'Fresh lime and mint.' },
-  { id: 'pineapple-lemon', cat: 'drinks', name: 'Pineapple Lemon', price: 70, desc: 'Pineapple with fresh lime.' },
-  { id: 'pineapple-juice', cat: 'drinks', name: 'Pineapple', price: 179, desc: 'Cold pressed. No sugar, no water.' },
-  { id: 'watermelon-juice', cat: 'drinks', name: 'Water Melon', price: 159, desc: 'Cold pressed. No sugar, no water.' },
-  { id: 'melon-magic', cat: 'drinks', name: 'Melon Magic', price: 229, desc: 'A detox smoothie.' }
+  { id: 'pineapple-lemon', cat: 'drinks', name: 'Pineapple Lemon', price: 70, desc: 'Pineapple with fresh lime.' }
 ];
 
 
@@ -125,14 +106,10 @@ var DISH_OPTIONS = {
   'puttu-chicken-combo': ['chicken-curry', 'extra-puttu'],
   'puttu-beef-combo': ['extra-puttu'],
   'ghee-rice-chicken-combo': ['chicken-curry'],
-  'appam-chicken-combo': ['chicken-curry'],
-  'porotta-chicken-combo': ['chicken-curry'],
-  'chapathi-chicken-combo': ['chicken-curry'],
   'pathal-chicken-combo': ['extra-pathal'],
   'pathal-beef-combo': ['extra-pathal'],
   'chicken-dum-biriyani': ['sides'],
-  'beef-dum-biriyani': ['sides'],
-  'mutton-dum-biriyani': ['sides']
+  'beef-dum-biriyani': ['sides']
 };
 MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.id]; });
 
