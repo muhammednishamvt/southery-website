@@ -303,6 +303,15 @@
       });
     });
   }
+  // The desk's voice: after the bell, say who says they've paid and how much (the team still checks the UPI app;
+  // the speaker on the UPI account announces the money itself when it lands)
+  function speak(text) {
+    if (!sound || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    var u = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices().filter(function (x) { return /^en[-_]IN/i.test(x.lang); })[0];
+    u.lang = 'en-IN'; if (v) u.voice = v; u.rate = 0.95;
+    speechSynthesis.speak(u);
+  }
+  function paidLine(o) { return Math.round(o.total || 0) + ' rupees received from ' + (String(o.name || '').trim() || 'a customer') + '. Please check the UPI app.'; }
   // Keeps ringing every 15 s until someone taps "Got it" or moves the new orders on (at most 10 minutes)
   var ringTimer = null, ringUntil = 0;
   function ring() { bell(); clearInterval(ringTimer); ringUntil = Date.now() + 600000; ringTimer = setInterval(function () { if (Date.now() > ringUntil) return stopRing(); bell(); }, 15000); }
@@ -338,6 +347,7 @@
       }
       // a customer tapped "I've paid. Send the screenshot"
       var claims = orders.filter(function (o) { return o.payClaim && !o.paid && !claimed[o.code]; });
+      if (claims.length) setTimeout(function () { claims.forEach(function (o) { speak(paidLine(o)); }); }, 2600); // once each, after the bell
       if (claims.length && !added.length) {
         claims.forEach(function (o) { fresh[o.code] = 1; });
         $('[data-alert-text]').textContent = claims.length === 1 ? 'Payment screenshot coming for ' + claims[0].code + '. Check the UPI app.' : claims.length + ' customers say they’ve paid. Check the UPI app.';

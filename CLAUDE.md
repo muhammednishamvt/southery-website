@@ -161,8 +161,10 @@ token, starts as New, and its card says "Added on the desk". "Export to Excel" d
 before, India time) as `southery-orders-YYYY-MM.xlsx`, built in the browser with no library: Orders, Dishes and Customers
 sheets (customers grouped by phone, with orders, delivered, spent, first and last order). It holds personal details: keep it private.
 Payment proof: the payment step has "I’ve paid. Send the screenshot", which opens our WhatsApp chat with a ready message
-(the customer attaches the screenshot there) and marks the order `payClaim` on the desk, which chimes and lists it under
-"Check payment". A screenshot is not proof on its own: the team checks the amount in the UPI app before marking Paid.
+(the customer attaches the screenshot there) and marks the order `payClaim` on the desk, which rings the bell, then says out loud (once, browser voice, Indian English
+where the device has it, only with Sound on) "<total> rupees received from <name>. Please check the UPI app.", and lists it under
+"Check payment". The real "money landed" announcement comes from the UPI speaker on the account; a payment gateway
+(Razorpay or Cashfree) is planned later, which would let the desk confirm payments by itself. A screenshot is not proof on its own: the team checks the amount in the UPI app before marking Paid.
 The button is pressed once: afterwards it gives way to a thank-you note (no "send again"). Once Paid, the card offers "Send payment confirmation on WhatsApp" (prefilled message with the tracking link to the
 customer's number); the time it was sent is shown, and `/track` says "Payment received".
 
