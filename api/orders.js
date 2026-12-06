@@ -54,7 +54,7 @@ module.exports = async function (req, res) {
     // A new order. Light limit per visitor so the desk can't be flooded.
     var hour = Math.floor(Date.now() / 3600000);
     var n = await L.redis([['INCR', 'rl:' + L.ip(req) + ':' + hour], ['EXPIRE', 'rl:' + L.ip(req) + ':' + hour, 3600]]);
-    if (n[0] > 20) return L.send(res, 429, { error: 'slow down' });
+    if (n[0] > 60) return L.send(res, 429, { error: 'slow down' }); // mobile networks share one address among many people
 
     var code = L.str(b.code, 20), token = L.str(b.token, 40);
     if (!CODE.test(code) || !TOK.test(token)) return L.send(res, 400, { error: 'bad code' });
@@ -73,8 +73,8 @@ module.exports = async function (req, res) {
       log: [{ s: 'new', at: now }]
     };
     var ok = await L.redis(['SET', L.key(code), JSON.stringify(order), 'NX', 'EX', L.KEEP]);
-    if (ok !== 'OK') return L.send(res, 409, { error: 'exists' });
-    await L.redis([['ZADD', 'orders', now, code], ['INCR', L.REV]]);
+    if (ok !== 'OK') return L.send(res, 200, { ok: true, exists: true }); // the safety-net resend of an order already saved
+    await L.redis([['ZADD', 'orders', now, code], ['ZREMRANGEBYSCORE', 'orders', '-inf', now - L.KEEP * 1000], ['INCR', L.REV]]);
     return L.send(res, 200, { ok: true });
   } catch (e) {
     return L.send(res, 500, { error: 'server' });
