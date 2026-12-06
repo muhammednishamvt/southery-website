@@ -115,6 +115,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
 
 (function () {
   var byId = {}; MENU.forEach(function (d) { byId[d.id] = d; });
+  var stockOff = {}; // dishes switched off on the Order Desk, from /api/orders
   var catById = {}; CATEGORIES.forEach(function (c) { catById[c.id] = c; });
   // Touch screens: block pinch zoom on iPhone Safari, which ignores user-scalable=no (see "Touch screens" in styles.css)
   if (matchMedia('(pointer: coarse)').matches) {
@@ -229,11 +230,12 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     dishesEl.className = cat.list ? 'menu-list' : 'dishes';
     dishesEl.innerHTML = MENU.filter(function (d) { return d.cat === active; }).map(function (d) {
       var price = d.price == null ? (d.ask ? '<span class="dish__price dish__price--ask">' + d.ask + '</span>' : '<span class="dish__price dish__price--ask">Price on request<small>Direct orders only</small></span>') : '<span class="dish__price">' + rupee(d.price) + (d.options ? '<small>Customisable</small>' : '') + '</span>';
+      var offCls = stockOff[d.id] ? ' is-off' : '';
       if (cat.list) {
-        return '<div class="row" data-dish="' + d.id + '"><div><h3>' + d.name + '</h3><p>' + d.desc + '</p></div>' +
+        return '<div class="row' + offCls + '" data-dish="' + d.id + '"><div><h3>' + d.name + '</h3><p>' + d.desc + '</p></div>' +
           '<div class="row__buy">' + price + '<span class="dish__ctl" data-ctl="' + d.id + '"></span></div></div>';
       }
-      return '<article class="dish" data-dish="' + d.id + '">' + photo(d) +
+      return '<article class="dish' + offCls + '" data-dish="' + d.id + '">' + photo(d) +
         '<div class="dish__info"><h3>' + d.name + '</h3><p>' + d.desc + '</p></div>' +
         '<div class="dish__buy">' + price + '<span class="dish__ctl" data-ctl="' + d.id + '"></span></div></article>';
     }).join('');
@@ -257,6 +259,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   function renderControls() {
     $$('[data-ctl]').forEach(function (slot) {
       var d = byId[slot.dataset.ctl], n = countOf(d.id);
+      if (stockOff[d.id]) { slot.innerHTML = '<span class="dish__off">Not available right now</span>'; return; }
       if (d.price == null) {
         slot.innerHTML = '<a class="btn btn--ghost btn--sm" href="https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hi Southery, I’d like to order ' + d.name + '. What sizes and prices do you have today?') + '" target="_blank" rel="noopener" aria-label="Ask on WhatsApp about ' + esc(d.name) + '">Ask on WhatsApp</a>';
         return;
@@ -300,6 +303,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   var sheet = $('[data-sheet]'), sheetBody = $('[data-sheet-body]'), sheetDish = null, sheetSel = null, sheetQty = 1, sheetReturn = null;
 
   function openSheet(id, from) {
+    if (stockOff[id]) return;
     sheetDish = byId[id]; sheetSel = defaults(sheetDish); sheetQty = 1; sheetReturn = from;
     var src = photoSrc(sheetDish);
     $('[data-sheet-photo]').innerHTML = src ? '<img src="' + src + '" alt="" width="720" height="720">' : '<img class="mark" src="/favicon.svg" alt="" width="120" height="120">';
@@ -436,6 +440,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
 
   var drawer = $('[data-drawer]'), lastFocus = null;
   function openCart() {
+    loadDesk();
     if (totals().n > 0) loadQR(); // warm the QR library while they fill in their details
     lastFocus = document.activeElement; drawer.hidden = false;
     requestAnimationFrame(function () { drawer.classList.add('is-open'); });
@@ -509,7 +514,24 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   // Orders are also saved to our order desk (southery.cloud/kitchen) once storage is set up on Vercel.
   // Until then this stays false and checkout works exactly as before (WhatsApp only).
   var ordersOn = false;
-  if (window.fetch) fetch('/api/orders').then(function (r) { return r.json(); }).then(function (j) { ordersOn = !!j.on; }, function () {});
+  // One call tells us whether the order desk is on and which dishes the team has switched off (out of stock).
+  // It runs on load and again whenever the cart is opened, so a dish that sold out meanwhile drops out.
+  function loadDesk() {
+    if (!window.fetch) return;
+    fetch('/api/orders').then(function (r) { return r.json(); }).then(function (j) {
+      ordersOn = !!j.on; stockOff = j.off || {};
+      var gone = [];
+      Object.keys(cart).forEach(function (k) { if (stockOff[cart[k].id]) { gone.push(byId[cart[k].id].name); delete cart[k]; } });
+      if (gone.length) {
+        save();
+        var note = $('[data-stock-note]');
+        note.textContent = gone.join(', ') + (gone.length === 1 ? ' is' : ' are') + ' not available right now and ' + (gone.length === 1 ? 'was' : 'were') + ' taken out of your order.';
+        note.hidden = false;
+      }
+      renderDishes();
+    }, function () {});
+  }
+  loadDesk();
   // Always try to save (even if the "is the desk on?" check above hasn't answered yet). Resolves either way.
   function api(data) {
     return new Promise(function (done) {
@@ -752,7 +774,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       return;
     }
     sOut.innerHTML = sHits.map(function (d, i) {
-      return '<li role="option" id="sr-' + i + '" aria-selected="false"><button type="button" tabindex="-1" data-hit="' + d.id + '"><span>' + esc(d.name) + '<small>' + esc(catById[d.cat].name) + '</small></span><b>' + (d.price == null ? 'Ask' : rupee(d.price)) + '</b></button></li>';
+      return '<li role="option" id="sr-' + i + '" aria-selected="false"><button type="button" tabindex="-1" data-hit="' + d.id + '"><span>' + esc(d.name) + '<small>' + esc(catById[d.cat].name) + '</small></span><b>' + (stockOff[d.id] ? 'Not available' : d.price == null ? 'Ask' : rupee(d.price)) + '</b></button></li>';
     }).join('');
     sEmpty.hidden = true; sOut.hidden = false; sIn.setAttribute('aria-expanded', 'true');
     say(sHits.length + (sHits.length === 1 ? ' dish' : ' dishes') + ' found.');

@@ -1,5 +1,6 @@
 // Customer side of the order desk.
-//   GET  /api/orders                 -> { on: true } when order saving is set up
+//   GET  /api/orders                 -> { on: true, off: { dishId: since } } when order saving is set up
+//                                       (off: dishes the team switched off on the Order Desk)
 //   GET  /api/orders?o=CODE&t=TOKEN  -> the order's status, for the tracking page
 //   POST /api/orders  { order }      -> save a new order (when "Send order on WhatsApp" is tapped)
 //   POST /api/orders  { answer: true|false, code, token } -> the customer's "Did you send it?" answer
@@ -19,7 +20,7 @@ module.exports = async function (req, res) {
 
     if (req.method === 'GET') {
       var q = L.query(req);
-      if (!q.o) return L.send(res, 200, { on: true });
+      if (!q.o) { var off = await L.redis(['GET', L.STOCK]); return L.send(res, 200, { on: true, off: off ? JSON.parse(off) : {} }); }
       if (!CODE.test(q.o) || !TOK.test(q.t || '')) return L.send(res, 404, { error: 'not found' });
       var raw = await L.redis(['GET', L.key(q.o)]);
       var o = raw && JSON.parse(raw);

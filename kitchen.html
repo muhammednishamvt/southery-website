@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Order desk — Southery</title>
+<title>Order Desk — Southery</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#132721">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -92,6 +92,15 @@
   .k-check { display: flex; gap: 10px; align-items: center; font-size: 15px; }
   .k-check input { width: 20px; height: 20px; accent-color: var(--gold); }
   .k-dlg-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .k-stock { display: grid; gap: 4px; }
+  .k-stock h3 { font-size: 16px; font-weight: 800; margin: 12px 0 2px; color: var(--ivory-soft); }
+  .k-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--ivory-faint); background: transparent; color: var(--ivory); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+  .k-sw__state { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ivory-soft); white-space: nowrap; }
+  .k-sw__track { position: relative; width: 46px; height: 28px; border-radius: 999px; background: rgba(253,247,227,0.18); flex: none; }
+  .k-sw__track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--ivory); transition: transform var(--motion-150) var(--ease-out); }
+  .k-sw[aria-checked="true"] .k-sw__track { background: var(--wa-green); }
+  .k-sw[aria-checked="true"] .k-sw__track::after { transform: translateX(18px); }
+  .k-sw[aria-checked="false"] .k-sw__name { color: var(--ivory-soft); text-decoration: line-through; }
   .k-flag--desk { background: rgba(253,247,227,0.06); border-left: 3px solid var(--ivory-soft); color: var(--ivory); }
   @media (hover: hover) { .k-paid:hover { border-color: var(--ivory); } .k-tabs button:hover { border-color: var(--ivory); } }
   @media (max-width: 560px) {
@@ -110,7 +119,7 @@
 <main class="k-wrap">
   <section class="k-pin pane" data-lock aria-labelledby="pin-title" hidden>
     <img src="/assets/logo/southery-script-ivory.svg" alt="Southery" width="200" height="40">
-    <h1 id="pin-title">Order desk</h1>
+    <h1 id="pin-title">Order Desk</h1>
     <p>Enter the kitchen PIN to see today’s orders.</p>
     <form data-pin-form>
       <label class="skip" for="pin">Kitchen PIN</label>
@@ -123,9 +132,10 @@
   <div data-desk hidden>
     <header class="k-top">
       <img src="/assets/logo/southery-script-ivory.svg" alt="Southery" width="150" height="30">
-      <h1>Order desk</h1>
+      <h1>Order Desk</h1>
       <small data-updated aria-live="polite"></small>
       <button class="btn btn--ivory btn--sm" type="button" data-add-open>+ Add order</button>
+      <button class="btn btn--ghost btn--sm" type="button" data-stock-open>Stock</button>
       <button class="btn btn--ghost btn--sm" type="button" data-export-open>Export to Excel</button>
       <label class="vh" for="k-range">Show orders from</label>
       <select class="k-range" id="k-range" data-range>
@@ -171,6 +181,16 @@
         <button type="button" class="btn btn--ghost" data-add-cancel>Cancel</button>
         <button type="submit" class="btn btn--gold" data-add-save>Add order</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog class="k-dlg" data-stock aria-labelledby="stock-title">
+    <form method="dialog">
+      <h2 id="stock-title">Stock</h2>
+      <p class="k-hint">Switch a dish off when it runs out. On the website it shows as “Not available right now” and is taken out of carts, until you switch it back on.</p>
+      <div class="k-stock" data-stock-list><p class="k-hint">Loading the menu…</p></div>
+      <p class="k-err" data-stock-err role="alert" hidden></p>
+      <div class="k-dlg-actions"><button type="button" class="btn btn--gold" data-stock-close>Done</button></div>
     </form>
   </dialog>
 
@@ -343,7 +363,7 @@
         added.forEach(function (o) { fresh[o.code] = 1; });
         var n = Object.keys(fresh).length;
         $('[data-alert-text]').textContent = n === 1 ? 'New order ' + added[0].code + ' from ' + (added[0].name || 'a customer') : n + ' new orders';
-        $('[data-alert]').hidden = false; document.title = '(' + n + ') Order desk — Southery'; ring();
+        $('[data-alert]').hidden = false; document.title = '(' + n + ') Order Desk — Southery'; ring();
       }
       // a customer tapped "I've paid. Send the screenshot"
       var claims = orders.filter(function (o) { return o.payClaim && !o.paid && !claimed[o.code]; });
@@ -567,6 +587,42 @@
       err.hidden = false; err.textContent = 'Couldn’t add the order. Check the connection and try again.';
     }).then(function () { btn.disabled = false; btn.textContent = 'Add order'; });
   });
+
+  /* ---------- Stock: switch dishes off when they run out ---------- */
+  var stockDlg = $('[data-stock]'), stockOff = {}, stockBtn = $('[data-stock-open]');
+  function paintStockBtn() { var n = Object.keys(stockOff).length; stockBtn.textContent = n ? 'Stock · ' + n + ' off' : 'Stock'; }
+  function loadStock() {
+    return fetch('/api/orders', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { stockOff = j.off || {}; paintStockBtn(); });
+  }
+  function renderStock() {
+    if (!menu.length) { $('[data-stock-list]').innerHTML = '<p class="k-hint">Couldn’t load the menu. Close this and try again.</p>'; return; }
+    var html = '', cat = null;
+    menu.forEach(function (d) {
+      if (d.cat !== cat) { cat = d.cat; html += '<h3>' + esc(cat || '') + '</h3>'; }
+      var on = !stockOff[d.id];
+      html += '<button type="button" class="k-sw" role="switch" aria-checked="' + on + '" data-stock-id="' + esc(d.id) + '">' +
+        '<span class="k-sw__name">' + esc(d.name) + '</span><span class="k-sw__state"><span data-sw-word>' + (on ? 'Available' : 'Off') + '</span><span class="k-sw__track" aria-hidden="true"></span></span></button>';
+    });
+    $('[data-stock-list]').innerHTML = html;
+  }
+  stockBtn.addEventListener('click', function () {
+    $('[data-stock-err]').hidden = true; renderStock(); stockDlg.showModal();
+    loadStock().then(renderStock, function () {});
+  });
+  $('[data-stock-close]').addEventListener('click', function () { stockDlg.close(); });
+  $('[data-stock-list]').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-stock-id]'); if (!b || b.disabled) return;
+    var id = b.dataset.stockId, on = b.getAttribute('aria-checked') !== 'true';
+    b.disabled = true; $('[data-stock-err]').hidden = true;
+    call('POST', { stock: { id: id, on: on } }).then(function (j) {
+      stockOff = j.off || {}; paintStockBtn();
+      b.setAttribute('aria-checked', String(on)); $('[data-sw-word]', b).textContent = on ? 'Available' : 'Off';
+    }, function (x) {
+      if (x && (x.kind === 'pin' || x.kind === 'locked' || x.kind === 'setup')) { stockDlg.close(); return fail(x); }
+      var err = $('[data-stock-err]'); err.hidden = false; err.textContent = 'Couldn’t change that dish. Check the connection and try again.';
+    }).then(function () { b.disabled = false; });
+  });
+  loadStock().catch(function () {});
 
   /* ---------- Export a month to Excel ---------- */
   var expDlg = $('[data-export]'), expForm = $('[data-export-form]');

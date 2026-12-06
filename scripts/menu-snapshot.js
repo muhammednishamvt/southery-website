@@ -126,9 +126,9 @@ var txt = fs.readFileSync(path.join(__dirname, 'llms-head.md'), 'utf8').trim() +
     }).join('\n');
   }).join('\n\n') + '\n';
 fs.writeFileSync(path.join(root, 'llms.txt'), txt);
-// menu.json: dish names and prices for the order desk's "+ Add order" (suggestions only)
+// menu.json: dish ids, names and prices for the Order Desk ("+ Add order" suggestions and the Stock switches)
 fs.writeFileSync(path.join(root, 'menu.json'), JSON.stringify(box.M.map(function (d) {
-  return { name: d.name, price: d.price, cat: (box.C.filter(function (c) { return c.id === d.cat; })[0] || {}).name };
+  return { id: d.id, name: d.name, price: d.price, cat: (box.C.filter(function (c) { return c.id === d.cat; })[0] || {}).name };
 })) + '\n');
 console.log('Dish pages written: ' + PAGES.map(function (p) { return '/' + p.slug; }).join(', '));
 console.log('Menu snapshot written: ' + box.M.length + ' dishes in ' + box.C.length + ' sections.');
