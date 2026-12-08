@@ -446,9 +446,9 @@
     var m = ['Hi' + (first ? ' ' + first : '') + ', thank you for choosing Southery. Here is your order.', 'Order ' + o.code, ''];
     o.items.forEach(function (i) { m.push(i.q + ' × ' + i.name + ' — ' + rupee(i.amount)); if (i.opts) m.push('    ' + i.opts); });
     m.push('', (free ? 'Total: ' : 'Food total: ') + rupee(o.total));
-    m.push('Delivery: ' + (o.zone === 'pickup' ? 'Pickup from our Edappally kitchen' : o.giveaway ? 'Free (Giveaway)' : o.zone === 'free' ? 'Free (within 3 km)'
+    m.push('Delivery: ' + (o.zone === 'pickup' ? 'Pickup from our Edappally kitchen' : o.giveaway ? 'Free (Giveaway)' : o.zone === 'free' ? 'Free Delivery - Please pay only the food total.'
       : o.zone === 'porter' ? 'By Porter. Please pay the rider on arrival.' : 'Free within 3 km; further away by Porter, fare paid to the rider'));
-    m.push('Payment: ' + (o.giveaway ? 'Give Away (' + o.giveaway + ')' : o.paid ? 'UPI, received. Thank you.' : 'UPI to ' + UPI_ID + (free ? '. Please pay the total.' : '. Please pay only the food total.')), '');
+    m.push('Payment: ' + (o.giveaway ? 'Give Away (' + o.giveaway + ')' : o.paid ? 'UPI, received. Thank you.' : 'UPI to ' + UPI_ID + (o.zone === 'free' ? '.' : o.zone === 'pickup' ? '. Please pay the total.' : '. Please pay only the food total.')), '');
     m.push('Name: ' + o.name);
     if (o.phone) m.push('Phone: ' + o.phone);
     if (o.address) m.push('Address: ' + o.address);
