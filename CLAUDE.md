@@ -81,7 +81,7 @@ and `FREE_KM` (free-delivery radius, 3 km). Beyond that radius delivery is by Po
 first, the kitchen books Porter only after that payment is confirmed, and the customer pays the delivery fare to the
 Porter rider (UPI on delivery). The site never adds a delivery fare to the bill.
 Opening hours: `HOURS` in `app.js` (Tuesday to Sunday, 11 am to 11 pm IST, closed Mondays). The site shows "Open now" /
-"Closed now. We open …" under the address. While closed (Mondays, and before 11 am / from 11 pm), "Send order on WhatsApp" is switched off and the cart says when we open; dishes stay in the cart (`kitchenStatus()` in `app.js`; Nisham's choice, 8 Dec 2026, after a Monday order came in). The desk's "+ Add order" is not affected. The same
+"Closed now. We open …" under the address. Last orders are at 10:45 pm (`HOURS.lastOrder`, Nisham's choice, 8 Dec 2026); the address line says "Open now, until 11 pm. Last orders at 10:45 pm." While closed (Mondays, before 11 am, and from 10:45 pm), "Send order on WhatsApp" is switched off and the cart says when we open; dishes stay in the cart (`kitchenStatus()` in `app.js`; Nisham's choice, 8 Dec 2026, after a Monday order came in). The desk's "+ Add order" is not affected. The same
 hours are written in the visit section, the FAQ (hidden for now), the JSON-LD (`openingHoursSpecification`) and `scripts/llms-head.md`.
 Treat these values as business details: change them only when Nisham asks.
 
