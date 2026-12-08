@@ -36,6 +36,9 @@ async function load(from, to) {
   return raws.filter(Boolean).map(function (r) { return JSON.parse(r); });
 }
 
+// Which deploy is running: a desk left open notices a new one and reloads itself
+function version() { return process.env.VERCEL_GIT_COMMIT_SHA || process.env.DESK_VERSION || ''; }
+
 var GIVERS = { Nisham: 'Nisham', Vishnu: 'Vishnu' }; // who can approve a giveaway (a free order)
 
 async function add(b) {
@@ -80,11 +83,11 @@ module.exports = async function (req, res) {
         month.sort(function (x, z) { return x.at - z.at; });
         return L.send(res, 200, { orders: month, month: q.month });
       }
-      if (q.rev !== undefined && Number(q.rev) === a.rev) return L.send(res, 200, { same: true, rev: a.rev });
+      if (q.rev !== undefined && Number(q.rev) === a.rev) return L.send(res, 200, { same: true, rev: a.rev, v: version() });
       var days = Math.max(1, Math.min(31, Number(q.days) || 2));
       var orders = await load(Date.now() - days * 86400000, '+inf');
       orders.sort(function (x, z) { return z.at - x.at; });
-      return L.send(res, 200, { orders: orders, rev: a.rev });
+      return L.send(res, 200, { orders: orders, rev: a.rev, v: version() });
     }
 
     if (req.method !== 'POST') return L.send(res, 405, { error: 'method' });
