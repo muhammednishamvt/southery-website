@@ -424,6 +424,32 @@
     return 'Hi' + (first ? ' ' + first : '') + ', we’ve received your payment of ' + rupee(o.total) + ' for order ' + o.code + '. Thank you. ' + next +
       (o.token ? '\nFollow your order: ' + location.origin + '/track?o=' + o.code + '&t=' + o.token : '') + '\n\nSouthery';
   }
+  // Orders added on the desk: the same order message a website order sends, for the team to send to the customer
+  var UPI_ID = 'southerykitch26ms@fbl'; // keep in step with UPI in app.js
+  function detailsText(o) {
+    var first = String(o.name || '').split(' ')[0], free = o.zone === 'free' || o.zone === 'pickup';
+    var m = ['Hi' + (first ? ' ' + first : '') + ', thank you for ordering from Southery. Here is your order.', 'Order ' + o.code, ''];
+    o.items.forEach(function (i) { m.push(i.q + ' × ' + i.name + ' — ' + rupee(i.amount)); if (i.opts) m.push('    ' + i.opts); });
+    m.push('', (free ? 'Total: ' : 'Food total: ') + rupee(o.total));
+    m.push('Delivery: ' + (o.zone === 'pickup' ? 'Pickup from our Edappally kitchen' : o.zone === 'free' ? 'Free (within 3 km)'
+      : o.zone === 'porter' ? 'Porter. Please pay the fare to the rider' : 'Free within 3 km; further away by Porter, fare paid to the rider'));
+    m.push('Payment: ' + (o.paid ? 'UPI, received. Thank you.' : 'UPI to ' + UPI_ID + (free ? ', please pay now' : ', after we confirm the total')), '');
+    m.push('Name: ' + o.name);
+    if (o.phone) m.push('Phone: ' + o.phone);
+    if (o.address) m.push('Address: ' + o.address);
+    if (o.lat != null) m.push('Location: https://maps.google.com/?q=' + o.lat + ',' + o.lng);
+    if (o.note) m.push('Note: ' + o.note);
+    if (o.token) m.push('', 'Track this order: ' + location.origin + '/track?o=' + o.code + '&t=' + o.token);
+    m.push('', 'Southery');
+    return m.join('\n');
+  }
+  function detailsBlock(o) {
+    if (!o.manual || !o.phone || o.status === 'cancelled') return '';
+    var href = 'https://wa.me/' + digits(o.phone) + '?text=' + encodeURIComponent(detailsText(o));
+    return o.detailsAt
+      ? '<p class="k-sent">Order details sent at ' + clock(o.detailsAt) + '. <a href="' + href + '" target="_blank" rel="noopener" data-details>Send again</a></p>'
+      : '<a class="btn btn--ghost btn--block" href="' + href + '" target="_blank" rel="noopener" data-details>Send order details on WhatsApp</a>';
+  }
   function payBlock(o) {
     if (o.status === 'cancelled') return '';
     var porter = o.zone !== 'free' && o.zone !== 'pickup' && ['new', 'preparing'].indexOf(o.status) >= 0
@@ -462,7 +488,7 @@
       (o.note ? '<p class="k-note">' + esc(o.note) + '</p>' : '') +
       '<div class="k-sum"><div><strong>' + rupee(o.total) + '</strong> <span>' + (o.zone === 'free' || o.zone === 'pickup' ? '' : 'food only; delivery paid to the rider') + '</span></div>' +
         '<button type="button" class="k-paid" data-paid aria-pressed="' + !!o.paid + '">' + (o.paid ? 'Paid' : 'Not paid') + '</button></div>' +
-      payBlock(o) + reviewBlock(o) +
+      detailsBlock(o) + payBlock(o) + reviewBlock(o) +
       '<div class="k-act">' +
         (next ? '<button type="button" class="btn btn--ivory" data-next="' + next + '">' + NEXT_LABEL[o.status] + '</button>' : '<span></span>') +
         '<select data-set aria-label="Change status of ' + esc(o.code) + '">' + Object.keys(STEPS).map(function (s) {
@@ -472,7 +498,7 @@
   }
 
   function update(codes, change) {
-    call('POST', { codes: codes, status: change.status, paid: change.paid, confirmed: change.confirmed }).then(function (j) {
+    call('POST', { codes: codes, status: change.status, paid: change.paid, confirmed: change.confirmed, details: change.details }).then(function (j) {
       rev = null; // our own change bumped the counter; take the full list on the next check
       j.orders.forEach(function (u) { orders = orders.map(function (o) { return o.code === u.code ? u : o; }); delete fresh[u.code]; });
       if (!Object.keys(fresh).length) stopRing(); // every new order has been dealt with
@@ -487,6 +513,7 @@
     var c = e.target.closest('[data-code]'); if (!c) return; var code = c.dataset.code;
     var o = orders.filter(function (x) { return x.code === code; })[0];
     if (e.target.closest('[data-confirm]')) update([code], { confirmed: true }); // the link itself opens WhatsApp
+    else if (e.target.closest('[data-details]')) update([code], { details: true });
     else if (e.target.closest('[data-next]')) update([code], { status: e.target.closest('[data-next]').dataset.next });
     else if (e.target.closest('[data-paid]')) update([code], { paid: !o.paid });
   });
