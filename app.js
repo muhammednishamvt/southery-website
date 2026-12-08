@@ -409,6 +409,17 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     return { ls: ls, n: n, t: t };
   }
 
+  // Is the kitchen open right now (India time)? Orders can only be sent while it is.
+  function kitchenStatus() {
+    var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var ist = new Date(Date.now() + 330 * 60000), day = ist.getUTCDay(), m = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+    if (day !== HOURS.closedDay && m >= HOURS.open && m < HOURS.close) return { open: true };
+    var next;
+    if (day !== HOURS.closedDay && m < HOURS.open) next = 'today';
+    else { var d = (day + 1) % 7; if (d === HOURS.closedDay) d = (d + 1) % 7; next = d === (day + 1) % 7 ? 'tomorrow' : DAYS[d]; }
+    return { open: false, next: next };
+  }
+
   var sentEl = $('[data-sent]'), pendEl = $('[data-pending]'), notice = $('[data-notice]');
   function renderCart() {
     var s = totals(), sent = !sentEl.hidden || !pendEl.hidden;
@@ -421,7 +432,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     $('[data-empty]').hidden = s.n > 0 || sent;
     form.hidden = s.n === 0 || sent;
     $('.drawer__foot').hidden = sent;
-    $('[data-send]').disabled = s.n === 0;
+    $('[data-send]').disabled = s.n === 0 || !kitchenStatus().open;
     $('[data-lines]').hidden = sent;
     $('[data-total-label]').textContent = where.zone === 'free' ? 'Total' : 'Food total';
     $('[data-lines]').innerHTML = s.ls.map(function (l) {
@@ -571,6 +582,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   }
 
   $('[data-send]').addEventListener('click', function () {
+    if (!kitchenStatus().open) return;
     var err = $('[data-error]'), s = totals();
     var name = form.name.value.trim(), phone = form.phone.value.trim(), addr = form.address.value.trim(), note = form.note.value.trim();
     var problem = !name ? ['Add your name so we know who the order is for.', form.name]
@@ -915,20 +927,13 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
 
   /* Open now / closed: shown in Find the kitchen, and in the cart when the kitchen is closed */
   (function () {
-    var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    function status() {
-      var ist = new Date(Date.now() + 330 * 60000), day = ist.getUTCDay(), m = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-      if (day !== HOURS.closedDay && m >= HOURS.open && m < HOURS.close) return { open: true };
-      var next;
-      if (day !== HOURS.closedDay && m < HOURS.open) next = 'today';
-      else { var d = (day + 1) % 7; if (d === HOURS.closedDay) d = (d + 1) % 7; next = d === (day + 1) % 7 ? 'tomorrow' : DAYS[d]; }
-      return { open: false, next: next };
-    }
+    var status = kitchenStatus;
     var now = $('[data-open-now]'), note = $('[data-closed-note]');
     function paint() {
       var s = status(), when = s.next === 'today' ? 'at 11 am' : s.next === 'tomorrow' ? 'tomorrow at 11 am' : s.next + ' at 11 am';
       if (now) { now.hidden = false; now.textContent = s.open ? ' Open now, until 11 pm.' : ' Closed now. We open ' + when + '.'; now.classList.toggle('is-open', s.open); }
-      if (note) { note.hidden = s.open; note.textContent = s.open ? '' : 'We’re closed now and open ' + when + '. You can still send your order, and we’ll reply when we open.'; }
+      if (note) { note.hidden = s.open; note.textContent = s.open ? '' : 'We’re closed now and open ' + when + '. Your dishes stay in your cart, so you can send the order then.'; }
+      $('[data-send]').disabled = !s.open || totals().n === 0; // no orders while the kitchen is closed
     }
     paint(); setInterval(paint, 60000);
   })();
