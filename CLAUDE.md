@@ -155,7 +155,8 @@ rings an order bell (three strikes, again every 15 s until someone taps "Got it"
 10 minutes; "Sound on" plays it once as a test; browsers block sound until the screen is touched, so the desk asks for one tap)
 and shows a gold banner for new orders, and moves orders New → Preparing → Out for delivery → Delivered (or
 Cancelled), one at a time or several selected together, with a Paid toggle. Orders the customer said they didn't send
-sit under "Not sent". `/track` shows the customer the steps and checks every 30 s while on screen (paused in the background). Order codes are `SO-DDMM-XXXXX`.
+sit under "Not sent". A desk left open picks up a new deploy by itself: `GET /api/kitchen` returns `v` (the deploy's `VERCEL_GIT_COMMIT_SHA`), and when it changes the desk reloads, but only when no form is open, no orders are selected and no bell is waiting (otherwise it tries again on the next check).
+`/track` shows the customer the steps and checks every 30 s while on screen (paused in the background). Order codes are `SO-DDMM-XXXXX`.
 Checkout asks for a phone number (for the rider).
 "+ Add order" on the desk types in an order that came straight to WhatsApp or by phone (name, phone, address, delivery incl.
 Pickup, how it came, dishes with suggestions and prices from `menu.json`, note, "already paid"); it gets its own SO code and

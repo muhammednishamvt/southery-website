@@ -62,7 +62,7 @@
   .k-sum { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .k-sum strong { font-size: 22px; font-weight: 800; }
   .k-sum span { color: var(--ivory-soft); font-size: 14px; }
-  .k-paid { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ivory-faint); background: transparent; cursor: pointer; font-size: 14px; font-weight: 700; }
+  .k-paid { height: 36px; padding: 0 14px; white-space: nowrap; flex: none; border-radius: 999px; border: 1px solid var(--ivory-faint); background: transparent; cursor: pointer; font-size: 14px; font-weight: 700; }
   .k-paid[aria-pressed=true] { background: var(--wa-green); border-color: var(--wa-green); }
   .k-give { height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); font-size: 14px; font-weight: 700; }
   .k-act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 170px); gap: 8px; }
@@ -350,9 +350,21 @@
     setTimeout(paintBellNote, 100);
   });
   paintSound();
-  $('[data-alert-close]').addEventListener('click', function () { stopRing(); $('[data-alert]').hidden = true; fresh = {}; render(); document.title = 'Order desk — Southery'; });
+  $('[data-alert-close]').addEventListener('click', function () { stopRing(); $('[data-alert]').hidden = true; fresh = {}; render(); document.title = 'Order Desk — Southery'; });
+
+  // A desk left open (often all day on a phone) keeps the code it opened with. When a new version of the site
+  // goes live, reload once it is safe: no form open, nothing selected and no bell waiting to be answered.
+  var version = null;
+  function checkVersion(v) {
+    if (!v) return;
+    if (version === null) { version = v; return; }
+    if (v === version) return;
+    var busy = document.querySelector('dialog[open]') || Object.keys(picked).length || !$('[data-alert]').hidden;
+    if (!busy) location.reload();
+  }
 
   function got(j) {
+    checkVersion(j.v);
     $('[data-load-err]').hidden = true;
     $('[data-updated]').textContent = 'Updated ' + clock(Date.now());
     if (j.same) return;
