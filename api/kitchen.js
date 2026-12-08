@@ -10,7 +10,8 @@
 //                                                      (confirmed: the payment confirmation was sent on WhatsApp)
 //                                                      (details: the order details were sent to the customer on WhatsApp)
 //   POST /api/kitchen { stock: { id, on } }       -> switch a dish off (sold out) or back on; the website hides Add for it
-//   POST /api/kitchen { add: { name, phone, address, zone, items, total, note, source, paid } }
+//   POST /api/kitchen { add: { name, phone, address, zone, items, total, note, source, paid, giveaway } }
+//                                                      (giveaway: 'Nisham' or 'Vishnu', who approved a free order)
 //                                                   -> an order typed in on the desk (it came straight to WhatsApp or by phone)
 var L = require('./_lib');
 
@@ -35,6 +36,8 @@ async function load(from, to) {
   return raws.filter(Boolean).map(function (r) { return JSON.parse(r); });
 }
 
+var GIVERS = { Nisham: 'Nisham', Vishnu: 'Vishnu' }; // who can approve a giveaway (a free order)
+
 async function add(b) {
   var name = L.str(b.name, 80), phone = L.str(b.phone, 20).replace(/[^\d+ ]/g, '');
   var items = (Array.isArray(b.items) ? b.items : []).slice(0, 40).map(function (i) {
@@ -50,7 +53,7 @@ async function add(b) {
       name: name, phone: phone, address: L.str(b.address, 400), note: L.str(b.note, 300),
       zone: ['free', 'porter', 'unsure', 'pickup'].indexOf(b.zone) >= 0 ? b.zone : 'unsure',
       km: null, lat: null, lng: null, items: items, total: total,
-      sent: true, status: 'new', paid: b.paid === true,
+      sent: true, status: 'new', paid: b.paid === true && !GIVERS[b.giveaway], giveaway: GIVERS[b.giveaway] || null,
       source: SOURCES.indexOf(b.source) >= 0 ? b.source : 'whatsapp', manual: true,
       log: [{ s: 'new', at: now }]
     };
