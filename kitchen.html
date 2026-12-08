@@ -448,7 +448,7 @@
     m.push('', (free ? 'Total: ' : 'Food total: ') + rupee(o.total));
     m.push('Delivery: ' + (o.zone === 'pickup' ? 'Pickup from our Edappally kitchen' : o.giveaway ? 'Free (Giveaway)' : o.zone === 'free' ? 'Free (within 3 km)'
       : o.zone === 'porter' ? 'Porter. Please pay the fare to the rider' : 'Free within 3 km; further away by Porter, fare paid to the rider'));
-    m.push('Payment: ' + (o.giveaway ? 'Give Away (' + o.giveaway + ')' : o.paid ? 'UPI, received. Thank you.' : 'UPI to ' + UPI_ID + (free ? ', please pay now' : ', after we confirm the total')), '');
+    m.push('Payment: ' + (o.giveaway ? 'Give Away (' + o.giveaway + ')' : o.paid ? 'UPI, received. Thank you.' : 'UPI to ' + UPI_ID + (free ? ', please pay now' : ', pay only the food total')), '');
     m.push('Name: ' + o.name);
     if (o.phone) m.push('Phone: ' + o.phone);
     if (o.address) m.push('Address: ' + o.address);

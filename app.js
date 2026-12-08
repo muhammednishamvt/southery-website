@@ -603,7 +603,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     });
     msg.push('', (free ? 'Total: ' : 'Food total: ') + rupee(s.t));
     msg.push('Delivery: ' + (free ? 'Free (within 3 km)' : where.zone === 'porter' ? 'Porter. I’ll pay the fare to the rider' : 'Not sure of the distance (Porter beyond 3 km, fare paid to the rider)'));
-    msg.push('Payment: UPI' + (free ? ', paying now' : ', after you confirm the total'), '');
+    msg.push('Payment: UPI' + (free ? ', paying now' : ', pay only the food total'), '');
     msg.push('Name: ' + name, 'Phone: ' + phone, 'Address: ' + addr);
     if (where.lat != null) msg.push('Location: https://maps.google.com/?q=' + where.lat.toFixed(6) + ',' + where.lng.toFixed(6));
     if (note) msg.push('Note: ' + note);
