@@ -148,7 +148,7 @@ token *before* WhatsApp opens (on phones the switch to WhatsApp can freeze the p
 still arrives. The Yes/No answer is saved too. Orders keep 100 days (enough to export last month at any point).
 **Stock** (header button, shows "N off"): a switch per dish, built from `menu.json`; the team switches a dish off when it runs out. Saved as `stock:off` in Redis (`POST /api/kitchen {stock:{id,on}}`), read by the site through `GET /api/orders` (`off`) on load and each time the cart opens: the dish card shows "Not available right now" with no Add, search says "Not available", and it is taken out of carts with a note in the drawer.
 `/kitchen` (shared PIN; 10 wrong tries locks that device for 15 minutes) shows the last 24 hours, 2, 7 or 30 days
-(picker in the header, default 30, remembered as `southery-kitchen-days`; outside the Active tab orders are grouped under day
+(picker in the header, default 30, remembered as `southery-kitchen-days` on each device; the range covers finished orders only: open ones, New, Preparing and Out for delivery, always show however old, so every device shows the same open orders; outside the Active tab orders are grouped under day
 headings with the day's count and total), checks every 10 s on screen and 30 s in the
 background (one storage read per check, via the `orders:rev` change counter; the full list loads only when it changes),
 rings an order bell (three strikes, again every 15 s until someone taps "Got it" or moves the new orders on, at most

@@ -416,7 +416,8 @@
       }
       html += card(o);
     });
-    $('[data-list]').innerHTML = list.length ? html : '<p class="k-empty">No orders here ' + (days === 1 ? 'in the last 24 hours' : 'in the last ' + days + ' days') + '.</p>';
+    $('[data-list]').innerHTML = list.length ? html : '<p class="k-empty">' + (['active', 'new', 'preparing', 'out'].indexOf(filter) >= 0 ? 'No open orders right now.'
+      : 'No orders here ' + (days === 1 ? 'in the last 24 hours' : 'in the last ' + days + ' days') + '.') + '</p>';
     paintBulk();
   }
   // Payment: the customer's "I've paid" note, and once marked Paid, the confirmation to send them
