@@ -7,7 +7,8 @@
 - Dish pages: https://southery.cloud/biriyani, https://southery.cloud/malabar-dishes, https://southery.cloud/combo-boxes
 - Order directly: build the order on the website and send it on WhatsApp (+91 86100 71212), then pay by UPI.
 - Delivery: free within 3 km of the Edappally kitchen. Further away, Southery books Porter once the food payment comes through, and the customer pays the delivery fare to the rider.
-- Opening hours: Tuesday to Sunday, 11 am to 11 pm (India time). Closed on Mondays.
+- Opening hours: Tuesday to Sunday, 11 am to 11 pm (India time), last orders at 10:45 pm. Closed on Mondays.
+- Delivery area: up to 25 km from the Edappally kitchen.
 - Mutton, fish and prawns biriyani are available only on direct orders.
 - Also on Swiggy and Zomato.
 - Address: SNRA 27, Ground Floor, Sahrdaya Nagar Road, Edappally, Kochi, Kerala 682024 (landmark: Girls Hostel).

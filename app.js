@@ -75,10 +75,11 @@ var UPI = { id: 'southerykitch26ms@fbl', name: 'Southery Kitchen LLP' };
 // Kitchen location (Southery Kitchen pin on Google Maps), for the free-delivery radius.
 var KITCHEN = { lat: 10.0235231, lng: 76.3064128 };
 var FREE_KM = 3;
+var MAX_KM = 25; // the furthest we deliver (straight-line distance from the kitchen, as the location check measures it)
 
 // Opening hours, Kochi time (IST): 11 am to 11 pm, closed on Mondays (day 1). Also in index.html (visit section,
 // FAQ and JSON-LD) and scripts/llms-head.md: keep them in step.
-var HOURS = { open: 11 * 60, close: 23 * 60, closedDay: 1 };
+var HOURS = { open: 11 * 60, close: 23 * 60, lastOrder: 22 * 60 + 45, closedDay: 1 }; // lastOrder: no new orders after 10:45 pm
 
 /* Customisation, matching Swiggy / Zomato.
    one: pick exactly one (first choice is selected by default).
@@ -377,11 +378,13 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     $$('input[name=zone]', form).forEach(function (r) { r.checked = r.value === where.zone; });
     if (where.km != null) {
       st.hidden = false;
-      st.textContent = where.zone === 'free'
+      st.textContent = where.km > MAX_KM
+        ? 'You’re about ' + where.km.toFixed(1) + ' km away. We deliver up to ' + MAX_KM + ' km from our Edappally kitchen, so we can’t reach you this time.'
+        : where.zone === 'free'
         ? 'You’re about ' + where.km.toFixed(1) + ' km from our kitchen. Delivery is free.'
         : 'You’re about ' + where.km.toFixed(1) + ' km away. We’ll send it with Porter once your payment comes through, and you pay the delivery fare to the rider by UPI.';
     } else st.hidden = true;
-    $('[data-delivery-line]').textContent = where.zone === 'free' ? 'Free' : where.zone === 'porter' ? 'Paid to the Porter rider' : where.zone ? 'Free within 3 km, or paid to the rider' : 'Choose below';
+    $('[data-delivery-line]').textContent = where.km > MAX_KM ? 'Beyond our delivery area' : where.zone === 'free' ? 'Free' : where.zone === 'porter' ? 'Paid to the Porter rider' : where.zone ? 'Free within 3 km, or paid to the rider' : 'Choose below';
   }
   $('[data-locate]').addEventListener('click', function () {
     var b = this, st = $('[data-where-status]');
@@ -413,11 +416,12 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   function kitchenStatus() {
     var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     var ist = new Date(Date.now() + 330 * 60000), day = ist.getUTCDay(), m = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-    if (day !== HOURS.closedDay && m >= HOURS.open && m < HOURS.close) return { open: true };
+    var open = day !== HOURS.closedDay && m >= HOURS.open && m < HOURS.close;
+    if (open && m < HOURS.lastOrder) return { open: true, ordering: true };
     var next;
     if (day !== HOURS.closedDay && m < HOURS.open) next = 'today';
     else { var d = (day + 1) % 7; if (d === HOURS.closedDay) d = (d + 1) % 7; next = d === (day + 1) % 7 ? 'tomorrow' : DAYS[d]; }
-    return { open: false, next: next };
+    return { open: open, ordering: false, next: next };
   }
 
   var sentEl = $('[data-sent]'), pendEl = $('[data-pending]'), notice = $('[data-notice]');
@@ -432,7 +436,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     $('[data-empty]').hidden = s.n > 0 || sent;
     form.hidden = s.n === 0 || sent;
     $('.drawer__foot').hidden = sent;
-    $('[data-send]').disabled = s.n === 0 || !kitchenStatus().open;
+    $('[data-send]').disabled = s.n === 0 || !kitchenStatus().ordering;
     $('[data-lines]').hidden = sent;
     $('[data-total-label]').textContent = where.zone === 'free' ? 'Total' : 'Food total';
     $('[data-lines]').innerHTML = s.ls.map(function (l) {
@@ -582,13 +586,14 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   }
 
   $('[data-send]').addEventListener('click', function () {
-    if (!kitchenStatus().open) return;
+    if (!kitchenStatus().ordering) return;
     var err = $('[data-error]'), s = totals();
     var name = form.name.value.trim(), phone = form.phone.value.trim(), addr = form.address.value.trim(), note = form.note.value.trim();
     var problem = !name ? ['Add your name so we know who the order is for.', form.name]
       : phone.replace(/\D/g, '').length < 10 ? ['Add a phone number so our rider can reach you.', form.phone]
       : !addr ? ['Add a delivery address so we know where to bring it.', form.address]
-      : !where.zone ? ['Tell us roughly where you are, so we can sort delivery.', $('[data-locate]')] : null;
+      : !where.zone ? ['Tell us roughly where you are, so we can sort delivery.', $('[data-locate]')]
+      : where.km > MAX_KM ? ['We deliver up to ' + MAX_KM + ' km from our Edappally kitchen, and you’re about ' + where.km.toFixed(1) + ' km away. We can’t take this order.', $('[data-locate]')] : null;
     if (problem) { err.hidden = false; err.textContent = problem[0]; problem[1].focus(); return; }
     err.hidden = true;
     write('southery-customer', { name: name, phone: phone, address: addr });
@@ -602,7 +607,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     });
     msg.push('', (free ? 'Total: ' : 'Food total: ') + rupee(s.t));
     msg.push('Delivery: ' + (free ? 'Free (within 3 km)' : where.zone === 'porter' ? 'Porter. I’ll pay the fare to the rider' : 'Not sure of the distance (Porter beyond 3 km, fare paid to the rider)'));
-    msg.push('Payment: UPI' + (free ? ', paying now' : ', after you confirm the total'), '');
+    msg.push('Payment: UPI', '');
     msg.push('Name: ' + name, 'Phone: ' + phone, 'Address: ' + addr);
     if (where.lat != null) msg.push('Location: https://maps.google.com/?q=' + where.lat.toFixed(6) + ',' + where.lng.toFixed(6));
     if (note) msg.push('Note: ' + note);
@@ -931,9 +936,12 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     var now = $('[data-open-now]'), note = $('[data-closed-note]');
     function paint() {
       var s = status(), when = s.next === 'today' ? 'at 11 am' : s.next === 'tomorrow' ? 'tomorrow at 11 am' : s.next + ' at 11 am';
-      if (now) { now.hidden = false; now.textContent = s.open ? ' Open now, until 11 pm.' : ' Closed now. We open ' + when + '.'; now.classList.toggle('is-open', s.open); }
-      if (note) { note.hidden = s.open; note.textContent = s.open ? '' : 'We’re closed now and open ' + when + '. Your dishes stay in your cart, so you can send the order then.'; }
-      $('[data-send]').disabled = !s.open || totals().n === 0; // no orders while the kitchen is closed
+      if (now) { now.hidden = false; now.textContent = s.open ? ' Open now, until 11 pm. Last orders at 10:45 pm.' : ' Closed now. We open ' + when + '.'; now.classList.toggle('is-open', s.open); }
+      if (note) {
+        note.hidden = s.ordering;
+        note.textContent = s.ordering ? '' : (s.open ? 'We take the last orders at 10:45 pm, and open again ' : 'We’re closed now and open ') + when + '. Your dishes stay in your cart, so you can send the order then.';
+      }
+      $('[data-send]').disabled = !s.ordering || totals().n === 0; // no orders while closed or after last orders
     }
     paint(); setInterval(paint, 60000);
   })();
