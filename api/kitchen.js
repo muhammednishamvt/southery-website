@@ -85,7 +85,12 @@ module.exports = async function (req, res) {
       }
       if (q.rev !== undefined && Number(q.rev) === a.rev) return L.send(res, 200, { same: true, rev: a.rev, v: version() });
       var days = Math.max(1, Math.min(31, Number(q.days) || 2));
-      var orders = await load(Date.now() - days * 86400000, '+inf');
+      // The range picked on the desk covers finished orders; open ones (New, Preparing, Out for delivery) always come,
+      // however old, so every device shows the same open orders and a forgotten one can't hide outside the range.
+      var since = Date.now() - days * 86400000;
+      var orders = (await load(Date.now() - L.KEEP * 1000, '+inf')).filter(function (o) {
+        return o.at >= since || (o.sent !== false && ['new', 'preparing', 'out'].indexOf(o.status) >= 0);
+      });
       orders.sort(function (x, z) { return z.at - x.at; });
       return L.send(res, 200, { orders: orders, rev: a.rev, v: version() });
     }
