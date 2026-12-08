@@ -75,6 +75,7 @@ var UPI = { id: 'southerykitch26ms@fbl', name: 'Southery Kitchen LLP' };
 // Kitchen location (Southery Kitchen pin on Google Maps), for the free-delivery radius.
 var KITCHEN = { lat: 10.0235231, lng: 76.3064128 };
 var FREE_KM = 3;
+var MAX_KM = 18; // the furthest we deliver (straight-line distance from the kitchen, as the location check measures it)
 
 // Opening hours, Kochi time (IST): 11 am to 11 pm, closed on Mondays (day 1). Also in index.html (visit section,
 // FAQ and JSON-LD) and scripts/llms-head.md: keep them in step.
@@ -377,11 +378,13 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     $$('input[name=zone]', form).forEach(function (r) { r.checked = r.value === where.zone; });
     if (where.km != null) {
       st.hidden = false;
-      st.textContent = where.zone === 'free'
+      st.textContent = where.km > MAX_KM
+        ? 'You’re about ' + where.km.toFixed(1) + ' km away. We deliver up to ' + MAX_KM + ' km from our Edappally kitchen, so we can’t reach you this time.'
+        : where.zone === 'free'
         ? 'You’re about ' + where.km.toFixed(1) + ' km from our kitchen. Delivery is free.'
         : 'You’re about ' + where.km.toFixed(1) + ' km away. We’ll send it with Porter once your payment comes through, and you pay the delivery fare to the rider by UPI.';
     } else st.hidden = true;
-    $('[data-delivery-line]').textContent = where.zone === 'free' ? 'Free' : where.zone === 'porter' ? 'Paid to the Porter rider' : where.zone ? 'Free within 3 km, or paid to the rider' : 'Choose below';
+    $('[data-delivery-line]').textContent = where.km > MAX_KM ? 'Beyond our delivery area' : where.zone === 'free' ? 'Free' : where.zone === 'porter' ? 'Paid to the Porter rider' : where.zone ? 'Free within 3 km, or paid to the rider' : 'Choose below';
   }
   $('[data-locate]').addEventListener('click', function () {
     var b = this, st = $('[data-where-status]');
@@ -589,7 +592,8 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     var problem = !name ? ['Add your name so we know who the order is for.', form.name]
       : phone.replace(/\D/g, '').length < 10 ? ['Add a phone number so our rider can reach you.', form.phone]
       : !addr ? ['Add a delivery address so we know where to bring it.', form.address]
-      : !where.zone ? ['Tell us roughly where you are, so we can sort delivery.', $('[data-locate]')] : null;
+      : !where.zone ? ['Tell us roughly where you are, so we can sort delivery.', $('[data-locate]')]
+      : where.km > MAX_KM ? ['We deliver up to ' + MAX_KM + ' km from our Edappally kitchen, and you’re about ' + where.km.toFixed(1) + ' km away. We can’t take this order.', $('[data-locate]')] : null;
     if (problem) { err.hidden = false; err.textContent = problem[0]; problem[1].focus(); return; }
     err.hidden = true;
     write('southery-customer', { name: name, phone: phone, address: addr });

@@ -77,7 +77,7 @@ assets/
   `type: 'one'` picks exactly one (first is the default); `type: 'many'` are optional extras up to `max`.
 
 **Ordering settings** — also in `app.js`: `WHATSAPP` number, `UPI` id and payee name, `KITCHEN` lat/lng,
-and `FREE_KM` (free-delivery radius, 3 km). Beyond that radius delivery is by Porter: every customer pays for the food by UPI
+`FREE_KM` (free-delivery radius, 3 km) and `MAX_KM` (the furthest we deliver, 18 km; Nisham's choice, 8 Dec 2026). When the customer shares their location and it is more than 18 km away (straight line, as the check measures it), the cart says so and the order can't be sent; the zone choice reads "3 to 18 km", and the delivery copy says "up to 18 km". Customers who pick a zone without sharing their location can't be checked. Beyond that radius delivery is by Porter: every customer pays for the food by UPI
 first, the kitchen books Porter only after that payment is confirmed, and the customer pays the delivery fare to the
 Porter rider (UPI on delivery). The site never adds a delivery fare to the bill.
 Opening hours: `HOURS` in `app.js` (Tuesday to Sunday, 11 am to 11 pm IST, closed Mondays). The site shows "Open now" /
