@@ -64,6 +64,7 @@
   .k-sum span { color: var(--ivory-soft); font-size: 14px; }
   .k-paid { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ivory-faint); background: transparent; cursor: pointer; font-size: 14px; font-weight: 700; }
   .k-paid[aria-pressed=true] { background: var(--wa-green); border-color: var(--wa-green); }
+  .k-give { height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); font-size: 14px; font-weight: 700; }
   .k-act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 170px); gap: 8px; }
   .k-act .btn { padding: 0 16px; }
   .k-act select { width: 100%; min-width: 0; height: 52px; border-radius: 999px; border: 1px solid rgba(253,247,227,0.45); background: rgba(253,247,227,0.06); color: var(--ivory); font: inherit; font-size: 15px; padding: 0 14px; }
@@ -175,7 +176,8 @@
       <datalist id="dishes"></datalist>
       <label class="k-field">Note for the kitchen<input name="note" autocomplete="off"></label>
       <div class="k-total"><span>Total</span><span data-add-total>₹0</span></div>
-      <label class="k-check"><input type="checkbox" name="paid"> Already paid (checked in the UPI app)</label>
+      <label class="k-field">Payment<select name="pay" data-add-pay><option value="">UPI</option><option value="Nisham">Giveaway, approved by Nisham</option><option value="Vishnu">Giveaway, approved by Vishnu</option></select></label>
+      <label class="k-check" data-add-paid><input type="checkbox" name="paid"> Already paid (checked in the UPI app)</label>
       <p class="k-err" data-add-err role="alert" hidden></p>
       <div class="k-dlg-actions">
         <button type="button" class="btn btn--ghost" data-add-cancel>Cancel</button>
@@ -231,7 +233,7 @@
     ['out', 'Out for delivery', function (o) { return o.status === 'out'; }],
     ['delivered', 'Delivered', function (o) { return o.status === 'delivered'; }],
     ['check', 'Check payment', function (o) { return !o.paid && !!o.payClaim && o.status !== 'cancelled'; }],
-    ['unpaid', 'Not paid', function (o) { return o.sent !== false && !o.paid && o.status !== 'cancelled'; }],
+    ['unpaid', 'Not paid', function (o) { return o.sent !== false && !o.paid && !o.giveaway && o.status !== 'cancelled'; }],
     ['cancelled', 'Cancelled', function (o) { return o.status === 'cancelled'; }],
     ['notsent', 'Not sent', function (o) { return o.sent === false && o.status === 'new'; }]
   ];
@@ -396,7 +398,7 @@
       var d = dayLabel(o.at);
       if (filter !== 'active' && d !== lastDay) {
         var same = list.filter(function (x) { return dayLabel(x.at) === d; });
-        var sum = same.filter(function (x) { return x.status !== 'cancelled'; }).reduce(function (t, x) { return t + (x.total || 0); }, 0);
+        var sum = same.filter(function (x) { return x.status !== 'cancelled' && !x.giveaway; }) // giveaways bring in no money.reduce(function (t, x) { return t + (x.total || 0); }, 0);
         html += '<h2 class="k-day">' + d + '<span>' + same.length + (same.length === 1 ? ' order' : ' orders') + ' · ' + rupee(sum) + '</span></h2>';
         lastDay = d;
       }
@@ -424,8 +426,34 @@
     return 'Hi' + (first ? ' ' + first : '') + ', we’ve received your payment of ' + rupee(o.total) + ' for order ' + o.code + '. Thank you. ' + next +
       (o.token ? '\nFollow your order: ' + location.origin + '/track?o=' + o.code + '&t=' + o.token : '') + '\n\nSouthery';
   }
+  // Orders added on the desk: the same order message a website order sends, for the team to send to the customer
+  var UPI_ID = 'southerykitch26ms@fbl'; // keep in step with UPI in app.js
+  function detailsText(o) {
+    var first = String(o.name || '').split(' ')[0], free = o.zone === 'free' || o.zone === 'pickup';
+    var m = ['Hi' + (first ? ' ' + first : '') + ', thank you for choosing Southery. Here is your order.', 'Order ' + o.code, ''];
+    o.items.forEach(function (i) { m.push(i.q + ' × ' + i.name + ' — ' + rupee(i.amount)); if (i.opts) m.push('    ' + i.opts); });
+    m.push('', (free ? 'Total: ' : 'Food total: ') + rupee(o.total));
+    m.push('Delivery: ' + (o.zone === 'pickup' ? 'Pickup from our Edappally kitchen' : o.giveaway ? 'Free (Giveaway)' : o.zone === 'free' ? 'Free (within 3 km)'
+      : o.zone === 'porter' ? 'Porter. Please pay the fare to the rider' : 'Free within 3 km; further away by Porter, fare paid to the rider'));
+    m.push('Payment: ' + (o.giveaway ? 'Give Away (' + o.giveaway + ')' : o.paid ? 'UPI, received. Thank you.' : 'UPI to ' + UPI_ID + (free ? ', please pay now' : ', after we confirm the total')), '');
+    m.push('Name: ' + o.name);
+    if (o.phone) m.push('Phone: ' + o.phone);
+    if (o.address) m.push('Address: ' + o.address);
+    if (o.lat != null) m.push('Location: https://maps.google.com/?q=' + o.lat + ',' + o.lng);
+    if (o.note) m.push('Note: ' + o.note);
+    if (o.token) m.push('', 'Track this order: ' + location.origin + '/track?o=' + o.code + '&t=' + o.token);
+    m.push('', 'Southery');
+    return m.join('\n');
+  }
+  function detailsBlock(o) {
+    if (!o.manual || !o.phone || o.status === 'cancelled') return '';
+    var href = 'https://wa.me/' + digits(o.phone) + '?text=' + encodeURIComponent(detailsText(o));
+    return o.detailsAt
+      ? '<p class="k-sent">Order details sent at ' + clock(o.detailsAt) + '. <a href="' + href + '" target="_blank" rel="noopener" data-details>Send again</a></p>'
+      : '<a class="btn btn--ghost btn--block" href="' + href + '" target="_blank" rel="noopener" data-details>Send order details on WhatsApp</a>';
+  }
   function payBlock(o) {
-    if (o.status === 'cancelled') return '';
+    if (o.status === 'cancelled' || o.giveaway) return '';
     var porter = o.zone !== 'free' && o.zone !== 'pickup' && ['new', 'preparing'].indexOf(o.status) >= 0
       ? '<p class="k-flag">' + (o.paid ? (o.zone === 'porter' ? 'Paid. Book Porter now. The customer pays the fare to the rider.' : 'Paid. Check the distance; beyond 3 km, book Porter. The customer pays the fare to the rider.') : 'Book Porter only after the payment is confirmed.') + '</p>' : '';
     return porter + payOnly(o);
@@ -461,8 +489,9 @@
       }).join('') + '</ul>' +
       (o.note ? '<p class="k-note">' + esc(o.note) + '</p>' : '') +
       '<div class="k-sum"><div><strong>' + rupee(o.total) + '</strong> <span>' + (o.zone === 'free' || o.zone === 'pickup' ? '' : 'food only; delivery paid to the rider') + '</span></div>' +
-        '<button type="button" class="k-paid" data-paid aria-pressed="' + !!o.paid + '">' + (o.paid ? 'Paid' : 'Not paid') + '</button></div>' +
-      payBlock(o) + reviewBlock(o) +
+        (o.giveaway ? '<span class="k-give">Giveaway · ' + esc(o.giveaway) + '</span>'
+          : '<button type="button" class="k-paid" data-paid aria-pressed="' + !!o.paid + '">' + (o.paid ? 'Paid' : 'Not paid') + '</button>') + '</div>' +
+      detailsBlock(o) + payBlock(o) + reviewBlock(o) +
       '<div class="k-act">' +
         (next ? '<button type="button" class="btn btn--ivory" data-next="' + next + '">' + NEXT_LABEL[o.status] + '</button>' : '<span></span>') +
         '<select data-set aria-label="Change status of ' + esc(o.code) + '">' + Object.keys(STEPS).map(function (s) {
@@ -472,7 +501,7 @@
   }
 
   function update(codes, change) {
-    call('POST', { codes: codes, status: change.status, paid: change.paid, confirmed: change.confirmed }).then(function (j) {
+    call('POST', { codes: codes, status: change.status, paid: change.paid, confirmed: change.confirmed, details: change.details }).then(function (j) {
       rev = null; // our own change bumped the counter; take the full list on the next check
       j.orders.forEach(function (u) { orders = orders.map(function (o) { return o.code === u.code ? u : o; }); delete fresh[u.code]; });
       if (!Object.keys(fresh).length) stopRing(); // every new order has been dealt with
@@ -487,6 +516,7 @@
     var c = e.target.closest('[data-code]'); if (!c) return; var code = c.dataset.code;
     var o = orders.filter(function (x) { return x.code === code; })[0];
     if (e.target.closest('[data-confirm]')) update([code], { confirmed: true }); // the link itself opens WhatsApp
+    else if (e.target.closest('[data-details]')) update([code], { details: true });
     else if (e.target.closest('[data-next]')) update([code], { status: e.target.closest('[data-next]').dataset.next });
     else if (e.target.closest('[data-paid]')) update([code], { paid: !o.paid });
   });
@@ -560,10 +590,12 @@
   });
   $('[data-row-add]').addEventListener('click', function () { addRow(); $('[data-dish]', rowsEl.lastElementChild).focus(); });
   $('[data-add-open]').addEventListener('click', function () {
-    addForm.reset(); rowsEl.innerHTML = ''; addRow(); addTotal(); $('[data-add-err]').hidden = true;
+    addForm.reset(); rowsEl.innerHTML = ''; addRow(); addTotal(); $('[data-add-err]').hidden = true; $('[data-add-paid]').hidden = false;
     addDlg.showModal(); addForm.name.focus();
   });
   $('[data-add-cancel]').addEventListener('click', function () { addDlg.close(); });
+  // A giveaway has nothing to pay, so "Already paid" goes away
+  $('[data-add-pay]').addEventListener('change', function () { $('[data-add-paid]').hidden = !!this.value; });
   addForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var err = $('[data-add-err]'), list = rows().filter(function (r) { return r.name; });
@@ -574,7 +606,7 @@
     var btn = $('[data-add-save]'); btn.disabled = true; btn.textContent = 'Adding…';
     call('POST', { add: {
       name: addForm.name.value, phone: addForm.phone.value, address: addForm.address.value, note: addForm.note.value,
-      zone: addForm.zone.value, source: addForm.source.value, paid: addForm.paid.checked, total: addTotal(),
+      zone: addForm.zone.value, source: addForm.source.value, paid: !addForm.pay.value && addForm.paid.checked, giveaway: addForm.pay.value || null, total: addTotal(),
       items: list.map(function (r) { return { q: r.q, name: r.name, amount: r.amount }; })
     } }).then(function (j) {
       var o = j.orders[0];
@@ -661,9 +693,9 @@
     var D = { t: 'd' }, N = { t: 'n' }, S = { t: 's' };
     var ordersSheet = {
       name: 'Orders',
-      cols: [['Date and time', D, 18], ['Order code', S, 16], ['Status', S, 16], ['Paid', S, 8], ['Customer said they paid', S, 18], ['Customer', S, 22], ['Phone', S, 16], ['Address', S, 40], ['Delivery', S, 18], ['Distance (km)', N, 12], ['Dishes', S, 50], ['Dish count', N, 10], ['Total (₹)', N, 12], ['Note', S, 30], ['How it came', S, 20], ['Sent on WhatsApp', S, 16]],
+      cols: [['Date and time', D, 18], ['Order code', S, 16], ['Status', S, 16], ['Paid', S, 18], ['Customer said they paid', S, 18], ['Customer', S, 22], ['Phone', S, 16], ['Address', S, 40], ['Delivery', S, 18], ['Distance (km)', N, 12], ['Dishes', S, 50], ['Dish count', N, 10], ['Total (₹)', N, 12], ['Note', S, 30], ['How it came', S, 20], ['Sent on WhatsApp', S, 16]],
       rows: list.map(function (o) {
-        return [excelDate(o.at), o.code, STEPS[o.status] || o.status, o.paid ? 'Yes' : 'No', o.payClaim ? 'Yes' : '', o.name, o.phone, o.address, ZONE[o.zone] || '',
+        return [excelDate(o.at), o.code, STEPS[o.status] || o.status, o.giveaway ? 'Giveaway (' + o.giveaway + ')' : o.paid ? 'Yes' : 'No', o.payClaim ? 'Yes' : '', o.name, o.phone, o.address, ZONE[o.zone] || '',
           o.km == null ? '' : Math.round(o.km * 10) / 10,
           o.items.map(function (i) { return i.q + ' × ' + i.name + (i.opts ? ' (' + i.opts + ')' : ''); }).join('; '),
           o.items.reduce(function (n, i) { return n + i.q; }, 0), o.total == null ? '' : o.total, o.note,
@@ -679,7 +711,7 @@
       var k = phoneKey(o.phone) || 'name:' + String(o.name || '').toLowerCase();
       var c = people[k] || (people[k] = (order.push(k), { name: o.name, phone: o.phone, n: 0, done: 0, spent: 0, first: o.at, last: o.at, address: o.address }));
       var counts = o.status !== 'cancelled' && o.sent !== false;
-      if (counts) { c.n++; c.spent += o.total || 0; }
+      if (counts) { c.n++; if (!o.giveaway) c.spent += o.total || 0; } // a giveaway counts as an order, not as money spent
       if (o.status === 'delivered') c.done++;
       if (o.at >= c.last) { c.last = o.at; c.name = o.name || c.name; c.address = o.address || c.address; }
       if (o.at < c.first) c.first = o.at;

@@ -8,8 +8,10 @@
 // which keeps a desk left open all day well inside Upstash's free plan.
 //   POST /api/kitchen { codes: [...], status?, paid?, confirmed? } -> update one or several orders
 //                                                      (confirmed: the payment confirmation was sent on WhatsApp)
+//                                                      (details: the order details were sent to the customer on WhatsApp)
 //   POST /api/kitchen { stock: { id, on } }       -> switch a dish off (sold out) or back on; the website hides Add for it
-//   POST /api/kitchen { add: { name, phone, address, zone, items, total, note, source, paid } }
+//   POST /api/kitchen { add: { name, phone, address, zone, items, total, note, source, paid, giveaway } }
+//                                                      (giveaway: 'Nisham' or 'Vishnu', who approved a free order)
 //                                                   -> an order typed in on the desk (it came straight to WhatsApp or by phone)
 var L = require('./_lib');
 
@@ -34,6 +36,8 @@ async function load(from, to) {
   return raws.filter(Boolean).map(function (r) { return JSON.parse(r); });
 }
 
+var GIVERS = { Nisham: 'Nisham', Vishnu: 'Vishnu' }; // who can approve a giveaway (a free order)
+
 async function add(b) {
   var name = L.str(b.name, 80), phone = L.str(b.phone, 20).replace(/[^\d+ ]/g, '');
   var items = (Array.isArray(b.items) ? b.items : []).slice(0, 40).map(function (i) {
@@ -49,7 +53,7 @@ async function add(b) {
       name: name, phone: phone, address: L.str(b.address, 400), note: L.str(b.note, 300),
       zone: ['free', 'porter', 'unsure', 'pickup'].indexOf(b.zone) >= 0 ? b.zone : 'unsure',
       km: null, lat: null, lng: null, items: items, total: total,
-      sent: true, status: 'new', paid: b.paid === true,
+      sent: true, status: 'new', paid: b.paid === true && !GIVERS[b.giveaway], giveaway: GIVERS[b.giveaway] || null,
       source: SOURCES.indexOf(b.source) >= 0 ? b.source : 'whatsapp', manual: true,
       log: [{ s: 'new', at: now }]
     };
@@ -103,7 +107,7 @@ module.exports = async function (req, res) {
 
     var list = (Array.isArray(b.codes) ? b.codes : [b.code]).filter(function (c) { return typeof c === 'string'; }).slice(0, 50);
     var status = L.STATUSES.indexOf(b.status) >= 0 ? b.status : null;
-    if (!list.length || (!status && typeof b.paid !== 'boolean' && b.confirmed !== true)) return L.send(res, 400, { error: 'nothing to do' });
+    if (!list.length || (!status && typeof b.paid !== 'boolean' && b.confirmed !== true && b.details !== true)) return L.send(res, 400, { error: 'nothing to do' });
     var raws2 = await L.redis(['MGET'].concat(list.map(L.key)));
     var now = Date.now(), cmds = [], out = [];
     raws2.forEach(function (r, i) {
@@ -112,6 +116,7 @@ module.exports = async function (req, res) {
       if (status && o.status !== status) { o.status = status; o.log.push({ s: status, at: now }); }
       if (typeof b.paid === 'boolean') o.paid = b.paid;
       if (b.confirmed === true) o.confirmedAt = now; // set before saving (it used to be set after, so it never stuck)
+      if (b.details === true) o.detailsAt = now;
       cmds.push(['SET', L.key(list[i]), JSON.stringify(o), 'KEEPTTL']);
       out.push(o);
     });
