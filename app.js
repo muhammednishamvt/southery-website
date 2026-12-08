@@ -75,7 +75,7 @@ var UPI = { id: 'southerykitch26ms@fbl', name: 'Southery Kitchen LLP' };
 // Kitchen location (Southery Kitchen pin on Google Maps), for the free-delivery radius.
 var KITCHEN = { lat: 10.0235231, lng: 76.3064128 };
 var FREE_KM = 3;
-var MAX_KM = 18; // the furthest we deliver (straight-line distance from the kitchen, as the location check measures it)
+var MAX_KM = 25; // the furthest we deliver (straight-line distance from the kitchen, as the location check measures it)
 
 // Opening hours, Kochi time (IST): 11 am to 11 pm, closed on Mondays (day 1). Also in index.html (visit section,
 // FAQ and JSON-LD) and scripts/llms-head.md: keep them in step.
