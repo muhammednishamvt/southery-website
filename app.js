@@ -960,11 +960,11 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   (function () {
     var h = document.documentElement, c = $('[data-curtain]');
     if (!c || !/(^| )greet( |$)/.test(h.className)) return;
-    var items = c.querySelectorAll('.curtain__word > *'), HOLD = [400, 500, 400, 500], i = 0, t, started = false, lifted = false;
+    var items = c.querySelectorAll('.curtain__word > *'), HOLD = [300, 400, 300, 400], i = 0, t, started = false, lifted = false;
     function lift() {
       if (lifted) return; lifted = true; clearTimeout(t);
       h.classList.add('greet-done');
-      setTimeout(function () { h.classList.remove('greet'); h.classList.remove('greet-done'); if (c.parentNode) c.parentNode.removeChild(c); }, 800);
+      setTimeout(function () { h.classList.remove('greet'); h.classList.remove('greet-done'); if (c.parentNode) c.parentNode.removeChild(c); }, 400);
     }
     function next() {
       if (i >= items.length - 1) { lift(); return; }
@@ -974,7 +974,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     }
     function start() { if (started) return; started = true; t = setTimeout(next, HOLD[0]); }
     var logo = c.querySelector('.curtain__logo');
-    if (logo.complete) start(); else { logo.addEventListener('load', start); logo.addEventListener('error', start); setTimeout(start, 500); }
+    if (logo.complete) start(); else { logo.addEventListener('load', start); logo.addEventListener('error', start); setTimeout(start, 300); }
     c.addEventListener('click', lift);
   })();
 
