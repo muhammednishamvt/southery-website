@@ -955,7 +955,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     mo.observe(f);
   })();
 
-  /* Greeting curtain on every page load: Introducing, logo (mango leaf), ക്ലൗഡ് കിച്ചൺ, WebApp (green leaf), then lift. Tap to skip.
+  /* Greeting curtain on every page load: Introducing, logo (mango leaf), ക്ലൗഡ് കിച്ചൺ, Ordering App (green leaf), then lift. Tap to skip.
      html.greet is set in <head>; the CSS has a failsafe lift if this never runs. */
   (function () {
     var h = document.documentElement, c = $('[data-curtain]');
