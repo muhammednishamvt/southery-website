@@ -127,8 +127,8 @@ endless loops on page chrome. With reduced motion on, transitions are switched o
 never let motion be the only sign that something changed.
 
 **Greeting curtain** — shown on every page load (skipped for reduced motion; tap to skip): Introducing, logo over
-`curtain-logo` leaf photo, ക്ലൗഡ് കിച്ചൺ, WebApp over `curtain-webapp` leaf photo. The words are vector outlines in
-`index.html`; timings are `HOLD` in `app.js`. Plan: about a week after the WebApp launch, switch it to once per visit
+`curtain-logo` leaf photo, ക്ലൗഡ് കിച്ചൺ, Ordering App over `curtain-webapp` leaf photo. The words are vector outlines in
+`index.html`; timings are `HOLD` in `app.js` ([300, 400, 300, 400] ms, the photo steps a little longer), and the lift is `--motion-300` with `--ease-in` (sped up 9 Dec 2026, Nisham's choice: about 1.9 s in all, was 2.9 s). Plan: about a week after the Ordering App launch, switch it to once per visit
 (Nisham's decision); until then it stays on every load.
 
 **Background music** — off by default. The header button (red with a muted speaker when off, green with moving
