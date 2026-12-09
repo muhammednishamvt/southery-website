@@ -176,7 +176,7 @@ in `kitchen.html` (`REVIEW`) and `track.html`. Once an order is Delivered, `/tra
 offers "Ask for a Google review on WhatsApp" (prefilled message to the customer). Only ask real customers; never offer anything for a review.
 
 Browser storage keys: `southery-cart`, `southery-customer` (name, phone and address, remembered for next time), `southery-music`,
-`southery-pending`, `southery-installed` (and `southery-install-seen` in sessionStorage); on the kitchen page `southery-kitchen-pin`, `southery-kitchen-sound` and `southery-kitchen-days`.
+`southery-pending`, `southery-installed` (and `southery-install-seen` in sessionStorage); on the kitchen page `southery-kitchen-pin`, `southery-kitchen-sound`, `southery-kitchen-days` and `southery-kitchen-theme`.
 
 ## Brand rules
 
@@ -203,7 +203,7 @@ tap (`:active`); hover styles sit inside `@media (hover: hover)` so they don't s
 Red chilli is too dark for text on the green ground; use it as a fill with ivory text. The accent green
 takes ivory text. Use only this one green for accents; don't add other greens.
 
-The page is dark-only: green ground, ivory type. There is no light theme.
+The storefront is dark-only: green ground, ivory type. The Order Desk (`/kitchen`) alone has a light theme (Nisham's choice, 9 Dec 2026): a round sun/moon button in the top-right corner flips it exactly, ivory ground and Malabar green type, by overriding the tokens on `html[data-theme="light"]` in `kitchen.html` (raw ivory tints there use `rgba(var(--ink), a)` so they flip too); text on gold, accent-green and chilli fills keeps its own colour, and the logo switches to the green one. Remembered per device as `southery-kitchen-theme`, applied before paint.
 
 **Type**: one family throughout, Cabinet Grotesk, self-hosted in `assets/fonts/`. Headlines are weight 800 with
 tight negative letter-spacing (see `.h2`); body is 400 at 17px. Don't add other font families or Google Fonts.
