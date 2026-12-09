@@ -83,6 +83,10 @@ section[id] { scroll-margin-top: 24px; }
 .btn--ivory:hover { background: var(--gold); }
 .btn--ghost { background: rgba(253,247,227,0.06); border-color: rgba(253,247,227,0.45); color: var(--ivory); }
 .btn--ghost:hover { background: rgba(253,247,227,0.14); border-color: var(--ivory); }
+/* Pre-Order (dishes priced on request): opens WhatsApp, so it rests in the accent green (Nisham's choice, 9 Dec 2026) */
+.btn--pre { background: var(--wa-green); border-color: rgba(253,247,227,0.35); color: var(--ivory); }
+.btn--pre:active { border-color: var(--ivory); }
+@media (hover: hover) { .btn--pre:hover { border-color: var(--ivory); } }
 
 /* ---------- Hero ---------- */
 .hero { position: relative; isolation: isolate; min-height: 100svh; padding: clamp(16px, 4vw, 56px); display: flex; overflow: hidden; }
