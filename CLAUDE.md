@@ -197,7 +197,7 @@ light coming through frosted glass.
 | `--turmeric` | `#F49A17` | reserved for pop-ups and ad campaigns; not used on the site yet |
 
 The accents are for hover and brief feedback only, never resting colours. One exception: the Swiggy and
-Zomato rating chips in the visit section, the "Best Seller" and "Veg" tags on dish photos, and the music button (red when off,
+Zomato rating chips in the visit section, the "Best Seller" and "Veg" tags on dish photos, the "Pre-Order" button on dishes priced on request (`.btn--pre`, opens WhatsApp; was "Ask on WhatsApp"), and the music button (red when off,
 green when on, ivory icon) use the accents as resting fills. On touch screens they show on
 tap (`:active`); hover styles sit inside `@media (hover: hover)` so they don't stick after a tap.
 Red chilli is too dark for text on the green ground; use it as a fill with ivory text. The accent green

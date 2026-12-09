@@ -262,7 +262,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       var d = byId[slot.dataset.ctl], n = countOf(d.id);
       if (stockOff[d.id]) { slot.innerHTML = '<span class="dish__off">Not available right now</span>'; return; }
       if (d.price == null) {
-        slot.innerHTML = '<a class="btn btn--ghost btn--sm" href="https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hi Southery, I’d like to order ' + d.name + '. What sizes and prices do you have today?') + '" target="_blank" rel="noopener" aria-label="Ask on WhatsApp about ' + esc(d.name) + '">Ask on WhatsApp</a>';
+        slot.innerHTML = '<a class="btn btn--pre btn--sm" href="https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hi Southery, I’d like to pre-order ' + d.name + '. What sizes and prices do you have, and when can it be ready?') + '" target="_blank" rel="noopener" aria-label="Pre-Order ' + esc(d.name) + ' on WhatsApp">Pre-Order</a>';
         return;
       }
       if (d.options) {
