@@ -27,7 +27,14 @@
   html[data-theme="light"] .k-card.is-picked { box-shadow: 0 0 0 2px var(--ivory), 0 30px 60px rgba(19,39,33,.12); }
   /* text on fixed fills keeps its own colour in both themes */
   html[data-theme="light"] .btn--gold, html[data-theme="light"] .k-alert, html[data-theme="light"] .k-pill--new { color: #132721; }
-  html[data-theme="light"] .btn--gold:hover, html[data-theme="light"] .btn--ivory:hover { color: #132721; }
+  /* Hover and tap in light: shared hovers fill with theme tokens, which flip here, so each fill gets its own fixed text colour.
+     Ivory (now green) button: accent green with ivory text, as in dark. Gold button: flips to Malabar green with ivory text. */
+  html[data-theme="light"] .btn--ivory:active { background: var(--wa-green); color: #fdf7e3; border-color: rgba(19,39,33,0.2); }
+  html[data-theme="light"] .btn--gold:active { background: #132721; color: #fdf7e3; }
+  @media (hover: hover) {
+    html[data-theme="light"] .btn--ivory:hover { background: var(--wa-green); color: #fdf7e3; border-color: rgba(19,39,33,0.2); }
+    html[data-theme="light"] .btn--gold:hover { background: #132721; color: #fdf7e3; }
+  }
   html[data-theme="light"] .k-err, html[data-theme="light"] .k-pill--delivered, html[data-theme="light"] .k-pill--cancelled,
   html[data-theme="light"] .k-paid[aria-pressed=true] { color: #fdf7e3; }
   html[data-theme="light"] .btn--ghost { background: rgba(19,39,33,0.04); border-color: rgba(19,39,33,0.4); }
@@ -445,7 +452,8 @@
       var d = dayLabel(o.at);
       if (filter !== 'active' && d !== lastDay) {
         var same = list.filter(function (x) { return dayLabel(x.at) === d; });
-        var sum = same.filter(function (x) { return x.status !== 'cancelled' && !x.giveaway; }) // giveaways bring in no money.reduce(function (t, x) { return t + (x.total || 0); }, 0);
+        // cancelled orders and giveaways bring in no money
+        var sum = same.filter(function (x) { return x.status !== 'cancelled' && !x.giveaway; }).reduce(function (t, x) { return t + (x.total || 0); }, 0);
         html += '<h2 class="k-day">' + d + '<span>' + same.length + (same.length === 1 ? ' order' : ' orders') + ' · ' + rupee(sum) + '</span></h2>';
         lastDay = d;
       }
