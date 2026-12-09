@@ -34,7 +34,7 @@ var MENU = [
     desc: 'Chicken cooked down in a thick onion and tomato masala until it clings to every piece.' },
   { id: 'beef-roast', cat: 'malabar', name: 'Beef Roast', price: 259, best: true,
     desc: 'Beef roasted down slowly until dark at the edges, with coconut slivers and curry leaves.' },
-  { id: 'chicken-varutharachathu', cat: 'malabar', name: 'Chicken Varutharachathu', price: 259,
+  { id: 'chicken-varutharachathu', cat: 'malabar', name: 'Chicken Varutharachathu', price: 259, best: true,
     desc: 'Coconut and spices roasted slowly, ground fine, and simmered with chicken into a deep, nutty gravy.' },
   { id: 'beef-naadan-curry', cat: 'malabar', name: 'Beef Naadan Curry', price: 289,
     desc: 'Beef in a homestyle Kerala gravy. Made for puttu, neypathal or ghee rice.' },
