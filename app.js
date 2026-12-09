@@ -979,7 +979,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   })();
 
   /* ---------- Add to Home Screen ----------
-     Shown once per visit after the greeting curtain (Nisham's choice): every new visit, but not again on a refresh
+     Shown once per visit when the visitor reaches the end of the menu (Nisham's choice): every new visit, but not again on a refresh
      (sessionStorage). Never when Southery is already running as an installed app. Chrome and Edge hand us a native install prompt (beforeinstallprompt); there the gold
      button installs. iPhone Safari has no prompt, so the dialog shows the Share > Add to Home Screen steps instead,
      and other browsers get their menu steps. Browsers that can't install at all (Firefox on desktop, in-app browsers)
@@ -1076,7 +1076,19 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     if (navigator.getInstalledRelatedApps) {
       navigator.getInstalledRelatedApps().then(function (apps) { if (apps && apps.length) { markInstalled(); shown = true; close(); } }, function () {});
     }
-    // Wait for the curtain to lift, then a short pause so the page settles first.
-    window.addEventListener('load', function () { setTimeout(open, 1200); });
+    // Offer it once the visitor has scrolled to the end of the menu (Nisham's choice, 9 Dec 2026): by then they've
+    // seen the food, so the offer lands as a convenience rather than an interruption.
+    var store = document.getElementById('menu');
+    if (!store) return;
+    var end = document.createElement('div');
+    end.setAttribute('aria-hidden', 'true'); end.style.height = '1px';
+    store.appendChild(end);
+    function reached() { if (io) io.disconnect(); window.removeEventListener('scroll', onScroll); setTimeout(open, 400); }
+    function onScroll() { if (end.getBoundingClientRect().top <= window.innerHeight) reached(); }
+    var io = null;
+    if (window.IntersectionObserver) {
+      io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) reached(); });
+      io.observe(end);
+    } else window.addEventListener('scroll', onScroll, { passive: true });
   })();
 })();
