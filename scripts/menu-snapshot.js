@@ -108,13 +108,13 @@ pg.intro.map(function (p) { return '<p>' + esc(fill(p)) + '</p>'; }).join('') + 
 others.map(function (o) { return '<li><a href="/' + o.slug + '">' + esc(o.label) + '</a></li>'; }).join('') +
 '<li><a href="/#menu">The full menu</a></li></ul></nav>\n</main>\n' +
 '<footer class="dp-foot wrap"><p>Southery Kitchen LLP. SNRA 27, Ground Floor, Sahrdaya Nagar Road, Edappally, Cochin, Keralam 682024. ' +
-'<a href="https://wa.me/918610071212">WhatsApp +91 86100 71212</a></p></footer>\n</body>\n</html>\n';
+'<a href="https://wa.me/918610071212">WhatsApp +91 86100 71212</a></p>' + '<nav aria-label="Policies"><ul class="footer__policies"><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/refunds">Refunds &amp; Cancellation</a></li><li><a href="/delivery">Delivery</a></li><li><a href="/contact">Contact</a></li></ul></nav>' + '</footer>\n</body>\n</html>\n';
   fs.writeFileSync(path.join(root, pg.slug + '.html'), out);
 });
 
-// sitemap: the home page and the dish pages
+// sitemap: the home page, the dish pages and the policy pages (built by scripts/policies.js)
 fs.writeFileSync(path.join(root, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  ['/'].concat(PAGES.map(function (p) { return '/' + p.slug; })).map(function (u) {
+  ['/'].concat(PAGES.map(function (p) { return '/' + p.slug; }), ['/terms', '/privacy', '/refunds', '/delivery', '/contact']).map(function (u) {
     return '  <url><loc>' + SITE + u + '</loc><lastmod>' + today + '</lastmod></url>';
   }).join('\n') + '\n</urlset>\n');
 

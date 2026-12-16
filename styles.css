@@ -590,6 +590,16 @@ body.dp { min-height: 100vh; background: radial-gradient(120% 70% at 15% 0%, var
 .dp-more a { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--ivory-faint); color: var(--ivory); text-decoration: none; }
 .dp-foot { padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--ivory-faint); color: var(--ivory-soft); font-size: 15px; }
 .dp-foot a { color: var(--ivory); }
+/* Policy pages (terms, privacy, refunds, delivery, contact): built by scripts/policies.js */
+.dp-policy h1 { max-width: none; }
+.dp-policy h2 { margin-top: 32px; font-size: clamp(20px, 2vw, 24px); font-weight: 800; letter-spacing: -0.01em; }
+.dp-policy p, .dp-policy li { max-width: 68ch; }
+.dp-policy ul { margin: 12px 0 0; padding-left: 20px; color: var(--ivory-soft); font-size: clamp(17px, 1.6vw, 19px); line-height: 1.6; }
+.dp-policy a { color: var(--ivory); text-underline-offset: 3px; }
+.dp-policy__date { margin-top: 32px !important; font-size: 15px !important; }
+.footer__policies { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; padding: 0; margin: 16px 0 0; font-size: 14px; }
+.footer__policies a { color: var(--ivory-soft); text-decoration: none; }
+.footer__policies a:hover { color: var(--ivory); text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) { .dp-more a:hover { border-color: var(--ivory); } }
 .dp-dish__photo--none { display: grid; place-items: center; }
 .dp-dish__photo .dp-dish__mark { width: 64px; height: 64px; object-fit: contain; opacity: .5; }
