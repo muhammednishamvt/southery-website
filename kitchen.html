@@ -145,6 +145,12 @@
   .k-sw[aria-checked="true"] .k-sw__track { background: var(--wa-green); }
   .k-sw[aria-checked="true"] .k-sw__track::after { transform: translateX(18px); }
   .k-sw[aria-checked="false"] .k-sw__name { color: var(--ivory-soft); text-decoration: line-through; }
+  .k-store { gap: 8px; }
+  .k-store[aria-checked="true"] { background: var(--wa-green); border-color: var(--wa-green); color: #fdf7e3; }
+  .k-store[aria-checked="false"] { background: var(--chilli); border-color: var(--chilli); color: #fdf7e3; }
+  .k-store__dot { width: 10px; height: 10px; border-radius: 50%; background: #fdf7e3; flex: none; }
+  .k-store[aria-checked="false"] .k-store__dot { background: transparent; box-shadow: inset 0 0 0 2px #fdf7e3; }
+  .k-closed { color: #fdf7e3; background: var(--chilli); border-radius: 12px; padding: 10px 14px; font-size: 15px; margin-bottom: 14px; }
   .k-flag--desk { background: rgba(var(--ink),0.06); border-left: 3px solid var(--ivory-soft); color: var(--ivory); }
   @media (hover: hover) { .k-paid:hover { border-color: var(--ivory); } .k-tabs button:hover { border-color: var(--ivory); } }
   @media (max-width: 560px) {
@@ -180,6 +186,7 @@
       <h1>Order Desk</h1>
       <button class="btn btn--ghost btn--sm k-theme" type="button" data-theme-btn aria-pressed="false"></button>
       <small data-updated aria-live="polite"></small>
+      <button class="btn btn--sm k-store" type="button" role="switch" aria-checked="true" data-store-btn hidden><span class="k-store__dot" aria-hidden="true"></span><span data-store-word>Store ON</span></button>
       <button class="btn btn--ivory btn--sm" type="button" data-add-open>+ Add order</button>
       <button class="btn btn--ghost btn--sm" type="button" data-stock-open>Stock</button>
       <button class="btn btn--ghost btn--sm" type="button" data-export-open>Export to Excel</button>
@@ -193,6 +200,7 @@
       <button class="btn btn--ghost btn--sm" type="button" data-sound aria-pressed="true">Sound on</button>
       <button class="btn btn--ghost btn--sm" type="button" data-lock-btn>Lock</button>
     </header>
+    <p class="k-closed" data-store-note role="status" hidden>Store is OFF. The website isn’t taking orders. Switch it back on when you open.</p>
     <p class="k-bell" data-bell-note role="status" hidden>Tap anywhere on this screen to turn the order bell on.</p>
     <div class="k-alert" data-alert role="status" hidden><span data-alert-text></span><button type="button" data-alert-close>Got it</button></div>
     <nav class="k-tabs" aria-label="Filter orders" data-tabs></nav>
@@ -238,6 +246,18 @@
       <div class="k-stock" data-stock-list><p class="k-hint">Loading the menu…</p></div>
       <p class="k-err" data-stock-err role="alert" hidden></p>
       <div class="k-dlg-actions"><button type="button" class="btn btn--gold" data-stock-close>Done</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="k-dlg" data-store aria-labelledby="store-title">
+    <form method="dialog">
+      <h2 id="store-title" data-store-title>Switch the store off?</h2>
+      <p class="k-hint" data-store-text></p>
+      <p class="k-err" data-store-err role="alert" hidden></p>
+      <div class="k-dlg-actions">
+        <button type="button" class="btn btn--ghost" data-store-cancel>Cancel</button>
+        <button type="button" class="btn btn--gold" data-store-go>Switch off</button>
+      </div>
     </form>
   </dialog>
 
@@ -415,6 +435,7 @@
     if (j.same) return;
     rev = j.rev;
     orders = j.orders;
+    if ('closed' in j) paintStore(!!j.closed);
     var incoming = orders.filter(function (o) { return o.sent !== false && o.status === 'new'; });
     if (seen) {
       var added = incoming.filter(function (o) { return !seen[o.code]; });
@@ -701,6 +722,38 @@
     });
   });
   paintTheme();
+
+  /* ---------- Store ON/OFF: close the whole store for a holiday ---------- */
+  // OFF: the website takes no orders (cart stays, "Send order" is off) until someone switches it back on.
+  // ON: the normal hours apply again (so on a Monday the site stays closed anyway).
+  var storeBtn = $('[data-store-btn]'), storeDlg = $('[data-store]'), storeIsOff = false;
+  function paintStore(off) {
+    storeIsOff = off;
+    storeBtn.hidden = false;
+    storeBtn.setAttribute('aria-checked', String(!off));
+    $('[data-store-word]').textContent = off ? 'Store OFF' : 'Store ON';
+    $('[data-store-note]').hidden = !off;
+  }
+  storeBtn.addEventListener('click', function () {
+    var off = !storeIsOff; // what the tap will do
+    $('[data-store-title]').textContent = off ? 'Switch the store off?' : 'Switch the store back on?';
+    $('[data-store-text]').textContent = off
+      ? 'The website stops taking orders and tells customers we’re closed today for a holiday. Dishes stay in their carts. It stays off until someone switches it back on here.'
+      : 'The website takes orders again during our normal hours (Tuesday to Sunday, 11 am to 10:45 pm). On a Monday it still stays closed.';
+    $('[data-store-go]').textContent = off ? 'Switch off' : 'Switch on';
+    $('[data-store-err]').hidden = true;
+    storeDlg.showModal();
+  });
+  $('[data-store-cancel]').addEventListener('click', function () { storeDlg.close(); });
+  $('[data-store-go]').addEventListener('click', function () {
+    var b = this, off = !storeIsOff; b.disabled = true;
+    call('POST', { store: { on: !off } }).then(function (j) {
+      paintStore(!!j.closed); rev = null; storeDlg.close();
+    }, function (x) {
+      if (x && (x.kind === 'pin' || x.kind === 'locked' || x.kind === 'setup')) { storeDlg.close(); return fail(x); }
+      var err = $('[data-store-err]'); err.hidden = false; err.textContent = 'Couldn’t change the store. Check the connection and try again.';
+    }).then(function () { b.disabled = false; });
+  });
 
   /* ---------- Stock: switch dishes off when they run out ---------- */
   var stockDlg = $('[data-stock]'), stockOff = {}, stockBtn = $('[data-stock-open]');
