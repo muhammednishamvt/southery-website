@@ -63,6 +63,7 @@ function key(code) { return 'order:' + code; }
 // Bumped on every change, so the order desk can ask "anything new?" with one cheap read.
 var REV = 'orders:rev';
 var STOCK = 'stock:off'; // dishes switched off on the Order Desk: { dishId: time it went off }
+var STORE = 'store:off'; // set (time it went off) while the team has switched the whole store off, e.g. for a holiday
 
 // Order codes: SO-DDMM-XXXXX, the date in India time
 function rand(n, chars) { var b = crypto.randomBytes(n), s = ''; for (var i = 0; i < n; i++) s += chars[b[i] % chars.length]; return s; }
@@ -73,4 +74,4 @@ function newCode(now) {
 function newToken() { return rand(20, 'abcdefghijkmnpqrstuvwxyz23456789'); }
 
 module.exports = { configured: configured, redis: redis, send: send, body: body, query: query, ip: ip,
-  str: str, num: num, same: same, REV: REV, STATUSES: STATUSES, KEEP: KEEP_DAYS * 86400, STOCK: STOCK, key: key, newCode: newCode, newToken: newToken };
+  str: str, num: num, same: same, REV: REV, STATUSES: STATUSES, KEEP: KEEP_DAYS * 86400, STOCK: STOCK, STORE: STORE, key: key, newCode: newCode, newToken: newToken };

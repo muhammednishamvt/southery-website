@@ -2,6 +2,7 @@
 // x-kitchen-pin header; the PIN lives only in the Vercel env var KITCHEN_PIN.
 //   GET  /api/kitchen?days=30&rev=N                  -> orders from the last N days (1-31), newest first,
 //                                                      or { same: true } when nothing changed since rev N
+//                                                      (closed: time the store was switched off, or null)
 //   GET  /api/kitchen?month=2026-11                  -> every order placed in that month (India time), oldest first,
 //                                                      for the Excel export
 // A routine check costs one storage read (MGET of the lock counter and the change counter),
@@ -10,6 +11,8 @@
 //                                                      (confirmed: the payment confirmation was sent on WhatsApp)
 //                                                      (details: the order details were sent to the customer on WhatsApp)
 //   POST /api/kitchen { stock: { id, on } }       -> switch a dish off (sold out) or back on; the website hides Add for it
+//   POST /api/kitchen { store: { on } }           -> switch the whole store off (holiday) or back on; while off the
+//                                                      website takes no orders. Normal hours still apply when on.
 //   POST /api/kitchen { add: { name, phone, address, zone, items, total, note, source, paid, giveaway } }
 //                                                      (giveaway: 'Nisham' or 'Vishnu', who approved a free order)
 //                                                   -> an order typed in on the desk (it came straight to WhatsApp or by phone)
@@ -92,7 +95,8 @@ module.exports = async function (req, res) {
         return o.at >= since || (o.sent !== false && ['new', 'preparing', 'out'].indexOf(o.status) >= 0);
       });
       orders.sort(function (x, z) { return z.at - x.at; });
-      return L.send(res, 200, { orders: orders, rev: a.rev, v: version() });
+      var closed = await L.redis(['GET', L.STORE]);
+      return L.send(res, 200, { orders: orders, rev: a.rev, v: version(), closed: closed ? Number(closed) : null });
     }
 
     if (req.method !== 'POST') return L.send(res, 405, { error: 'method' });
@@ -105,6 +109,14 @@ module.exports = async function (req, res) {
       if (b.stock.on) delete off[id]; else if (!off[id]) off[id] = Date.now();
       await L.redis(['SET', L.STOCK, JSON.stringify(off)]);
       return L.send(res, 200, { off: off });
+    }
+
+    if (b.store && typeof b.store === 'object') {
+      if (typeof b.store.on !== 'boolean') return L.send(res, 400, { error: 'store' });
+      if (b.store.on) await L.redis([['DEL', L.STORE], ['INCR', L.REV]]);
+      else await L.redis([['SET', L.STORE, String(Date.now()), 'NX'], ['INCR', L.REV]]); // REV: other desks pick it up on their next check
+      var since2 = await L.redis(['GET', L.STORE]);
+      return L.send(res, 200, { closed: since2 ? Number(since2) : null });
     }
 
     if (b.add && typeof b.add === 'object') {

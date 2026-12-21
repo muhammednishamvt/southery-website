@@ -117,6 +117,8 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
 (function () {
   var byId = {}; MENU.forEach(function (d) { byId[d.id] = d; });
   var stockOff = {}; // dishes switched off on the Order Desk, from /api/orders
+  var storeOff = false; // the team switched the whole store off on the Order Desk (holiday), from /api/orders
+  var paintOpen = function () {}; // repaints "Open now / Closed" (set further down)
   var catById = {}; CATEGORIES.forEach(function (c) { catById[c.id] = c; });
   // Touch screens: block pinch zoom on iPhone Safari, which ignores user-scalable=no (see "Touch screens" in styles.css)
   if (matchMedia('(pointer: coarse)').matches) {
@@ -414,6 +416,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
 
   // Is the kitchen open right now (India time)? Orders can only be sent while it is.
   function kitchenStatus() {
+    if (storeOff) return { open: false, ordering: false, off: true }; // Store OFF on the Order Desk wins over the hours
     var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     var ist = new Date(Date.now() + 330 * 60000), day = ist.getUTCDay(), m = ist.getUTCHours() * 60 + ist.getUTCMinutes();
     var open = day !== HOURS.closedDay && m >= HOURS.open && m < HOURS.close;
@@ -535,6 +538,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     if (!window.fetch) return;
     fetch('/api/orders').then(function (r) { return r.json(); }).then(function (j) {
       ordersOn = !!j.on; stockOff = j.off || {};
+      if (storeOff !== !!j.closed) { storeOff = !!j.closed; paintOpen(); }
       var gone = [];
       Object.keys(cart).forEach(function (k) { if (stockOff[cart[k].id]) { gone.push(byId[cart[k].id].name); delete cart[k]; } });
       if (gone.length) {
@@ -936,6 +940,12 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     var now = $('[data-open-now]'), note = $('[data-closed-note]');
     function paint() {
       var s = status(), when = s.next === 'today' ? 'at 11 am' : s.next === 'tomorrow' ? 'tomorrow at 11 am' : s.next + ' at 11 am';
+      if (s.off) { // Store OFF on the Order Desk (a holiday): no reopening time, since the team switches it back on
+        if (now) { now.hidden = false; now.textContent = ' Closed today for a holiday. We’ll be back soon.'; now.classList.remove('is-open'); }
+        if (note) { note.hidden = false; note.textContent = 'We’re closed today for a holiday and can’t take orders right now. Your dishes stay in your cart, so you can send the order when we’re back.'; }
+        $('[data-send]').disabled = true;
+        return;
+      }
       if (now) { now.hidden = false; now.textContent = s.open ? ' Open now, until 11 pm. Last orders at 10:45 pm.' : ' Closed now. We open ' + when + '.'; now.classList.toggle('is-open', s.open); }
       if (note) {
         note.hidden = s.ordering;
@@ -943,6 +953,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       }
       $('[data-send]').disabled = !s.ordering || totals().n === 0; // no orders while closed or after last orders
     }
+    paintOpen = paint;
     paint(); setInterval(paint, 60000);
   })();
 
