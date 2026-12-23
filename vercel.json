@@ -26,5 +26,21 @@
       "destination": "https://southery.cloud/:path*",
       "permanent": true
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/MetaAds",
+      "destination": "/meta-ads"
+    },
+    {
+      "source": "/metaads",
+      "destination": "/meta-ads"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/ads?cron=1",
+      "schedule": "47 17 * * *"
+    }
   ]
 }
