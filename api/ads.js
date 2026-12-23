@@ -1,6 +1,6 @@
 // The Meta ads page (southery.cloud/MetaAds). Every read carries the PIN in the x-ads-pin header:
 // ADS_PIN if it is set in Vercel, otherwise the kitchen's KITCHEN_PIN.
-//   GET  /api/ads         -> the saved figures: { at, due, days, place, people, reach }
+//   GET  /api/ads         -> the saved figures: { at, due, days, place, people, reach, live }
 //                            (at: when they were last fetched; due: older than an hour, so the page asks for new ones)
 //   POST /api/ads         -> fetch new figures from Windsor.ai, save them, and return the same
 //   GET  /api/ads?cron=1  -> the daily visit from Vercel Cron (vercel.json): same fetch, returns no figures, needs no PIN
@@ -60,11 +60,14 @@ async function refresh() {
     windsor(['date', 'campaign_id', 'age', 'gender', 'spend', LINK, CHAT], from),
     // People reached can't be added up across days (the same person counts on each), so each range is asked for whole
     windsor(['campaign_id', 'reach'], day(6)),
-    windsor(['campaign_id', 'reach'], from)
+    windsor(['campaign_id', 'reach'], from),
+    // Which ads are switched on. The page can do without it, so a failure here doesn't lose the figures
+    windsor(['campaign_id', 'campaign_effective_status'], day(6)).catch(function () { return []; })
   ]);
   function reach(rows) { var o = {}; rows.forEach(function (r) { o[String(r.campaign_id)] = n(r.reach); }); return o; }
+  var live = {}; got[5].forEach(function (r) { if (r.campaign_effective_status) live[String(r.campaign_id)] = String(r.campaign_effective_status); });
   var data = {
-    at: Date.now(),
+    at: Date.now(), live: live,
     days: merge(old.days, got[0].map(function (r) { var o = base(r); o.name = String(r.campaign || ''); o.shown = n(r.impressions); return o; }), from),
     place: merge(old.place, got[1].map(function (r) { var o = base(r); o.on = String(r.publisher_platform || ''); o.pos = String(r.platform_position || ''); return o; }), from),
     people: merge(old.people, got[2].map(function (r) { var o = base(r); o.age = String(r.age || ''); o.sex = String(r.gender || ''); return o; }), from),
@@ -86,7 +89,7 @@ async function update() {
 
 function out(res, d) {
   d = d || { at: null, days: [], place: [], people: [], reach: null };
-  return L.send(res, 200, { at: d.at, due: due(d.at ? d : null), today: day(0), days: d.days, place: d.place, people: d.people, reach: d.reach });
+  return L.send(res, 200, { at: d.at, due: due(d.at ? d : null), today: day(0), days: d.days, place: d.place, people: d.people, reach: d.reach, live: d.live });
 }
 
 module.exports = async function (req, res) {
