@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meta Ads — Southery</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#132721">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/cabinet-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<style>
+  /* --this: the ad being looked at. --that: the ad it is compared with, a quiet grey-ivory so the first one leads. */
+  :root { --this: #f7e39c; --that: #8c9a8f; }
+  html { background: var(--green-deep); }
+  body { min-height: 100vh; background: radial-gradient(120% 80% at 10% 0%, var(--green-mid) 0%, var(--green) 55%, var(--green-deep) 100%) fixed; }
+  .m-wrap { display: flow-root; max-width: 1120px; margin: 0 auto; padding: 0 var(--gutter) 80px; }
+  .m-pin { max-width: 420px; margin: 12vh auto 0; padding: 36px 32px; text-align: center; }
+  .m-pin img { margin: 0 auto 20px; height: 40px; width: auto; }
+  .m-pin h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+  .m-pin p { color: var(--ivory-soft); margin: 8px 0 24px; }
+  .m-pin input { width: 100%; height: 56px; border-radius: 16px; border: 1px solid var(--glass-rim); background: rgba(12,26,21,0.5); color: var(--ivory); font: inherit; font-size: 24px; letter-spacing: 0.4em; text-align: center; margin-bottom: 14px; }
+  .m-pin .m-err, .m-err { color: var(--ivory); background: var(--chilli); border-radius: 12px; padding: 10px 14px; font-size: 15px; margin: 0 0 14px; }
+  .m-err button { background: none; border: 0; padding: 0 0 0 8px; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .m-top { display: flex; align-items: center; gap: 8px 16px; padding: 20px 0; flex-wrap: wrap; }
+  .m-top img { height: 30px; width: auto; }
+  .m-top h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin-right: auto; }
+  .m-top small { color: var(--ivory-soft); font-size: 14px; }
+  .m-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 36px; }
+  .m-filters label { display: grid; gap: 6px; font-size: 14px; color: var(--ivory-soft); min-width: 0; }
+  .m-filters select { height: 44px; max-width: 100%; border-radius: 14px; border: 1px solid rgba(253,247,227,0.3); background: rgba(253,247,227,0.06); color: var(--ivory); font: inherit; font-size: 16px; padding: 0 12px; }
+  .m-filters option { color: #132721; }
+  .m-lead { font-size: clamp(28px, 4.4vw, 44px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.08; text-wrap: balance; max-width: 22ch; }
+  .m-sub { color: var(--ivory-soft); font-size: 15px; margin-top: 10px; }
+  .m-body { transition: opacity var(--motion-200) var(--ease-out); }
+  .m-body.is-busy { opacity: .6; }
+  .m-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 32px 0 40px; border-top: 1px solid var(--ivory-faint); border-bottom: 1px solid var(--ivory-faint); }
+  .m-kpis div { padding: 18px 16px 18px 0; }
+  .m-kpis dt { font-size: 14px; color: var(--ivory-soft); }
+  .m-kpis dd { margin: 2px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+  .m-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .m-card { border-radius: 24px; padding: 24px; min-width: 0; }
+  .m-wide { grid-column: 1 / -1; }
+  .m-card h3 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+  .m-card > p { color: var(--ivory-soft); font-size: 14px; margin: 4px 0 18px; }
+  .m-key { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; color: var(--ivory-soft); margin: 0 0 16px; padding: 0; list-style: none; }
+  .m-key i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 8px; }
+  .m-this { background: var(--this); } .m-that { background: var(--that); }
+  .m-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .m-trio h4 { font-size: 15px; font-weight: 500; margin: 0 0 8px; }
+  .m-pair { display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 10px; align-items: center; margin-bottom: 6px; font-size: 15px; }
+  .m-pair b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .m-bar { display: block; height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; }
+  .m-row { margin-bottom: 14px; font-size: 15px; }
+  .m-row p { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
+  .m-row p span:last-child { color: var(--ivory-soft); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+  .m-row b { color: var(--ivory); font-weight: 700; }
+  .m-plot { position: relative; }
+  .m-plot svg { display: block; width: 100%; border-radius: 8px; touch-action: pan-y; }
+  .m-plot text { font-family: var(--font); font-size: 13px; fill: rgba(253,247,227,0.72); }
+  .m-plot .m-end { fill: var(--ivory); font-weight: 700; font-size: 14px; }
+  .m-tip { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 2; background: var(--green-deep); border: 1px solid var(--glass-rim); border-radius: 12px; padding: 10px 12px; font-size: 14px; white-space: nowrap; box-shadow: 0 12px 30px rgba(4,12,9,.5); }
+  .m-tip p { color: var(--ivory-soft); margin-bottom: 4px; }
+  .m-tip div { display: flex; align-items: center; gap: 8px; color: var(--ivory-soft); }
+  .m-tip b { color: var(--ivory); font-weight: 700; }
+  .m-tip i { width: 14px; height: 3px; border-radius: 2px; flex: none; }
+  .m-scroll { overflow-x: auto; }
+  .m-table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .m-table th { font-size: 14px; font-weight: 500; color: var(--ivory-soft); }
+  .m-table th, .m-table td { text-align: right; padding: 10px 0 10px 14px; border-bottom: 1px solid var(--ivory-faint); white-space: nowrap; }
+  .m-table th:first-child, .m-table td:first-child { text-align: left; padding-left: 0; }
+  .m-table tfoot td { font-weight: 700; border-bottom: 0; }
+  .m-foot { color: var(--ivory-soft); font-size: 14px; margin-top: 24px; max-width: 70ch; }
+  @media (max-width: 820px) {
+    .m-grid { grid-template-columns: minmax(0, 1fr); }
+    .m-trio { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .m-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 0; }
+    .m-kpis div { padding: 10px 12px 10px 0; }
+    .m-kpis dd { font-size: 27px; }
+  }
+  @media (max-width: 560px) {
+    .m-top small { width: 100%; order: 3; }
+    .m-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 28px; }
+    .m-filters label:first-child { grid-column: 1 / -1; }
+    .m-filters select { width: 100%; }
+    .m-card { padding: 20px 18px; }
+    .m-table { font-size: 14px; } .m-table th { font-size: 13px; white-space: normal; vertical-align: bottom; line-height: 1.25; }
+    .m-table th, .m-table td { padding-left: 8px; }
+  }
+</style>
+</head>
+<body>
+<main class="m-wrap">
+  <section class="m-pin pane" data-lock aria-labelledby="pin-title" hidden>
+    <img src="/assets/logo/southery-script-ivory.svg" alt="Southery" width="200" height="40">
+    <h1 id="pin-title">Meta Ads</h1>
+    <p data-pin-hint>Enter the kitchen PIN to see how the ads are doing.</p>
+    <form data-pin-form>
+      <label class="vh" for="pin">PIN</label>
+      <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+      <p class="m-err" data-pin-err role="alert" hidden></p>
+      <button class="btn btn--gold btn--block" type="submit">Open Meta Ads</button>
+    </form>
+  </section>
+
+  <div data-page hidden>
+    <header class="m-top">
+      <img src="/assets/logo/southery-script-ivory.svg" alt="Southery" width="150" height="30">
+      <h1>Meta Ads</h1>
+      <small data-updated role="status"></small>
+      <button class="btn btn--ghost btn--sm" type="button" data-lock-btn>Lock</button>
+    </header>
+    <p class="m-err" data-load-err role="alert" hidden>Couldn’t get new figures. These are the last ones saved.<button type="button" data-retry>Try again</button></p>
+    <p class="m-sub" data-empty hidden></p>
+    <div class="m-body" data-body hidden>
+      <div class="m-filters">
+        <label>Ad<select data-ad></select></label>
+        <label>Compare with<select data-vs></select></label>
+        <label>Period<select data-range>
+          <option value="7">Last 7 days</option>
+          <option value="28">Last 28 days</option>
+          <option value="all">Since it started</option>
+        </select></label>
+      </div>
+      <h2 class="m-lead" data-lead></h2>
+      <p class="m-sub" data-dates></p>
+      <dl class="m-kpis" data-kpis></dl>
+      <div class="m-grid">
+        <section class="m-card m-wide pane" data-compare aria-labelledby="h-compare">
+          <h3 id="h-compare">Side by side</h3>
+          <p data-compare-note></p>
+          <ul class="m-key" data-key></ul>
+          <div class="m-trio" data-trio></div>
+        </section>
+        <section class="m-card m-wide pane" aria-labelledby="h-daily">
+          <h3 id="h-daily">Cost per WhatsApp chat, day by day</h3>
+          <p>Lower is better. A hollow dot on the base line is a day with spending but no chats.</p>
+          <ul class="m-key" data-key></ul>
+          <div class="m-plot" data-plot></div>
+        </section>
+        <section class="m-card pane" aria-labelledby="h-place">
+          <h3 id="h-place">Where the money went</h3>
+          <p data-early></p>
+          <div data-place></div>
+        </section>
+        <section class="m-card pane" aria-labelledby="h-people">
+          <h3 id="h-people">Who saw it</h3>
+          <p data-early></p>
+          <div data-people></div>
+        </section>
+        <section class="m-card m-wide pane" aria-labelledby="h-days">
+          <h3 id="h-days">Every day</h3>
+          <p data-table-note></p>
+          <div class="m-scroll" tabindex="0" role="region" aria-labelledby="h-days"><table class="m-table" data-table></table></div>
+        </section>
+      </div>
+      <p class="m-foot">A chat is a WhatsApp conversation started from the ad. Meta can’t see which chats became orders. Figures come from Meta through Windsor.ai and can run about 6 hours behind.</p>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'southery-ads-pin', DAY = 86400000;
+  var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+  var pin = null, data = null, busy = false, pick = { ad: null, vs: null, range: '7' };
+  try { pin = localStorage.getItem(KEY); } catch (e) {}
+
+  // Text always goes in as text, never as HTML: ad names come from Meta
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function fill(box, kids) { box.textContent = ''; kids.forEach(function (k) { box.appendChild(k); }); }
+
+  /* ---------- Words and numbers ---------- */
+  function int(v) { return Math.round(v).toLocaleString('en-IN'); }
+  function rs(v) { return '₹' + int(v); }
+  function rs1(v) { return '₹' + (v < 100 ? v.toFixed(1) : int(v)); }
+  function many(v, one) { return int(v) + ' ' + one + (v === 1 ? '' : 's'); }
+  function shortDay(d) { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }); }
+  function span(a, b) { return a === b ? shortDay(a) : shortDay(a) + ' to ' + shortDay(b); }
+  function back(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') - n * DAY).toISOString().slice(0, 10); }
+  // "SH WP Beef Dum Biriyani | 19 Dec 26" -> "Beef Dum Biriyani"
+  function clean(s) { return s.replace(/^\s*SH\s+WP\s+/i, '').replace(/\s*\|.*$/, '').trim() || s; }
+  var PLACES = { facebook_reels: 'Facebook Reels', facebook_stories: 'Facebook Stories', facebook_profile_feed: 'Facebook profiles', instagram_reels: 'Instagram Reels',
+    instagram_stories: 'Instagram Stories', instagram_explore_grid_home: 'Instagram Explore', instagram_explore: 'Instagram Explore', instagram_profile_feed: 'Instagram profiles' };
+  function place(r) {
+    if (PLACES[r.pos]) return PLACES[r.pos];
+    var on = r.on.charAt(0).toUpperCase() + r.on.slice(1).replace(/_/g, ' '), pos = r.pos.replace(/_/g, ' ');
+    return pos.toLowerCase().indexOf(on.toLowerCase()) === 0 ? pos.charAt(0).toUpperCase() + pos.slice(1) : on + ' ' + pos;
+  }
+  function person(r) { return r.sex === 'male' ? 'Men ' + r.age : r.sex === 'female' ? 'Women ' + r.age : 'Gender not stated'; }
+
+  /* ---------- Sums ---------- */
+  function sum(rows) {
+    var t = { spend: 0, link: 0, chat: 0, shown: 0 };
+    rows.forEach(function (r) { t.spend += r.spend; t.link += r.link; t.chat += r.chat; t.shown += r.shown || 0; });
+    t.perChat = t.chat ? t.spend / t.chat : null; t.perClick = t.link ? t.spend / t.link : null; t.rate = t.link ? t.chat / t.link : null;
+    return t;
+  }
+  function of(list, id, from) { return list.filter(function (r) { return r.c === id && r.d >= from; }); }
+  function ads() {
+    var m = {}, list = [];
+    data.days.forEach(function (r) {
+      if (!m[r.c]) { m[r.c] = { id: r.c, first: r.d, last: r.d }; list.push(m[r.c]); }
+      m[r.c].last = r.d; m[r.c].name = clean(r.name);
+    });
+    // Newest first. Two ads that end up with the same short name also show the day they started.
+    list.sort(function (a, b) { return a.first < b.first ? 1 : a.first > b.first ? -1 : 0; });
+    list.forEach(function (a) { a.twin = list.some(function (b) { return b !== a && b.name === a.name; }); });
+    list.forEach(function (a) { if (a.twin) a.name += ', from ' + shortDay(a.first); });
+    return list;
+  }
+  function byId(list, id) { return list.filter(function (a) { return a.id === id; })[0] || null; }
+  function group(rows, name) {
+    var m = {}, out = [], total = sum(rows).spend, small = [];
+    rows.forEach(function (r) { var k = name(r); (m[k] = m[k] || []).push(r); });
+    Object.keys(m).forEach(function (k) { var t = sum(m[k]); if (t.spend < total * 0.01 && !t.chat) small = small.concat(m[k]); else { t.name = k; out.push(t); } });
+    out.sort(function (a, b) { return b.spend - a.spend; });
+    if (small.length && sum(small).spend >= 0.5) { var o = sum(small); o.name = 'Everything else'; out.push(o); }
+    return out;
+  }
+
+  /* ---------- Page ---------- */
+  function render() {
+    var list = ads(), none = !list.length;
+    $('[data-body]').hidden = none;
+    var empty = $('[data-empty]'); empty.hidden = !none;
+    empty.textContent = busy ? 'Getting the figures from Meta for the first time. This can take a minute or two.' : 'No ads have run in this period.';
+    if (none) return;
+    var ad = byId(list, pick.ad) || list[0]; pick.ad = ad.id;
+    var others = list.filter(function (a) { return a !== ad; });
+    var vs = pick.vs === 'none' ? null : byId(others, pick.vs) || others[0] || null;
+    options($('[data-ad]'), list.map(function (a) { return [a.id, a.name]; }), ad.id);
+    options($('[data-vs]'), others.map(function (a) { return [a.id, a.name]; }).concat([['none', 'No other ad']]), vs ? vs.id : 'none');
+
+    var today = data.today, from = pick.range === 'all' ? ad.first : back(today, pick.range === '7' ? 6 : 27);
+    var mine = of(data.days, ad.id, from), t = sum(mine);
+    var start = mine.length ? mine[0].d : from, end = mine.length ? mine[mine.length - 1].d : today;
+    // Fair comparison: only days when both ads were running
+    var ran = {}, both = [], a2 = null, b2 = null;
+    mine.forEach(function (r) { ran[r.d] = 1; });
+    if (vs) {
+      both = of(data.days, vs.id, from).filter(function (r) { return ran[r.d]; });
+      var also = {}; both.forEach(function (r) { also[r.d] = 1; });
+      a2 = sum(mine.filter(function (r) { return also[r.d]; })); b2 = sum(both);
+    }
+
+    // The headline compares only when the comparison covers the whole period, so it always matches the figures under it
+    $('[data-lead]').textContent = !mine.length ? 'This ad didn’t run in this period'
+      : t.perChat == null ? 'No WhatsApp chats yet from ' + rs(t.spend) + ' spent'
+      : both.length && both.length === mine.length && a2.perChat != null && b2.perChat != null ? rs(a2.perChat) + ' a chat, against ' + rs(b2.perChat) + ' for ' + vs.name
+      : rs(t.perChat) + ' for each WhatsApp chat';
+    $('[data-dates]').textContent = ad.name + ', ' + span(start, end) + (end === today ? '. Today is a part day.' : '.');
+
+    // People reached can't be added up across days, so it comes ready-made for each period
+    var R = data.reach || {}, reach = pick.range === '7' ? (R.d7 || {})[ad.id] : pick.range === '28' || ad.first >= (R.from28 || '9') ? (R.d28 || {})[ad.id] : null;
+    fill($('[data-kpis]'), [['Cost per chat', t.perChat == null ? '–' : rs(t.perChat)], ['WhatsApp chats', int(t.chat)], ['Spent', rs(t.spend)], ['Link clicks', int(t.link)],
+      reach ? ['People reached', int(reach)] : ['Times shown', int(t.shown)]].map(function (k) {
+      var d = el('div'); d.appendChild(el('dt', '', k[0])); d.appendChild(el('dd', '', k[1])); return d;
+    }));
+
+    $$('[data-key]').forEach(function (box) {
+      box.hidden = !vs;
+      if (vs) fill(box, [[ad.name, 'm-this'], [vs.name, 'm-that']].map(function (k) { var li = el('li'); li.appendChild(el('i', k[1])); li.appendChild(document.createTextNode(k[0])); return li; }));
+    });
+    $('[data-compare]').hidden = !both.length;
+    if (both.length) {
+      $('[data-compare-note]').textContent = 'Days when both ads ran: ' + span(both[0].d, both[both.length - 1].d) + '.';
+      fill($('[data-trio]'), [
+        ['Cost per link click', a2.perClick, b2.perClick, rs1], ['Cost per chat', a2.perChat, b2.perChat, rs],
+        ['Link clicks that became chats', a2.rate, b2.rate, function (v) { return Math.round(v * 100) + '%'; }]
+      ].map(function (m) {
+        var box = el('div'), max = Math.max(m[1] || 0, m[2] || 0) || 1; box.appendChild(el('h4', '', m[0]));
+        [[m[1], 'm-this', ad.name], [m[2], 'm-that', vs.name]].forEach(function (p) {
+          var row = el('div', 'm-pair'), hold = el('span'), bar = el('span', 'm-bar ' + p[1]);
+          bar.style.width = (p[0] || 0) / max * 100 + '%'; hold.appendChild(bar);
+          row.appendChild(hold); row.appendChild(el('b', '', p[0] == null ? 'None' : m[3](p[0]))); row.appendChild(el('span', 'vh', p[2])); box.appendChild(row);
+        });
+        return box;
+      }));
+    }
+
+    daily(ad, vs, from, today);
+    $$('[data-early]').forEach(function (p, i) {
+      p.textContent = (i ? 'Spend by age and gender.' : 'Spend by placement.') + (t.chat < 20 ? ' With only ' + many(t.chat, 'chat') + ' so far, treat this as an early sign.' : '');
+    });
+    bars($('[data-place]'), group(of(data.place, ad.id, from), place));
+    bars($('[data-people]'), group(of(data.people, ad.id, from), person));
+    table(ad, vs, from, today, t);
+  }
+
+  function options(sel, list, value) {
+    fill(sel, list.map(function (o) { var x = el('option', '', o[1]); x.value = o[0]; return x; })); sel.value = value;
+  }
+  function bars(box, rows) {
+    var max = rows.reduce(function (m, r) { return Math.max(m, r.spend); }, 0) || 1;
+    fill(box, rows.map(function (r) {
+      var row = el('div', 'm-row'), p = el('p'), v = el('span'), bar = el('span', 'm-bar m-this');
+      p.appendChild(el('span', '', r.name)); v.appendChild(el('b', '', rs(r.spend)));
+      v.appendChild(document.createTextNode(' · ' + many(r.link, 'click') + ' · ' + many(r.chat, 'chat'))); p.appendChild(v);
+      bar.style.width = r.spend / max * 100 + '%'; row.appendChild(p); row.appendChild(bar); return row;
+    }));
+  }
+  function table(ad, vs, from, today, t) {
+    var box = $('[data-table]'), rows = of(data.days, ad.id, from).slice().reverse(), other = {};
+    $('[data-table-note]').textContent = ad.name + ', newest first.';
+    if (vs) of(data.days, vs.id, from).forEach(function (r) { other[r.d] = sum([r]); });
+    function line(cells, tag) { var tr = el('tr'); cells.forEach(function (c) { tr.appendChild(el(tag, '', c)); }); return tr; }
+    function cost(x) { return !x ? '–' : x.perChat == null ? 'No chats' : rs(x.perChat); }
+    var head = ['Day', 'Spent', 'Link clicks', 'Chats', 'Cost per chat'].concat(vs ? [vs.name + ' per chat'] : []);
+    var th = el('thead'), tb = el('tbody'), tf = el('tfoot'), hr = line(head, 'th');
+    [].forEach.call(hr.children, function (c) { c.scope = 'col'; }); th.appendChild(hr);
+    rows.forEach(function (r) { tb.appendChild(line([r.d === today ? 'Today so far' : shortDay(r.d), rs(r.spend), int(r.link), int(r.chat), cost(sum([r]))].concat(vs ? [cost(other[r.d])] : []), 'td')); });
+    tf.appendChild(line(['Total', rs(t.spend), int(t.link), int(t.chat), cost(t)].concat(vs ? [''] : []), 'td'));
+    fill(box, [th, tb, tf]);
+  }
+
+  /* ---------- Day by day chart ---------- */
+  var NS = 'http://www.w3.org/2000/svg', redraw = null;
+  function svg(tag, at) { var x = document.createElementNS(NS, tag); for (var k in at) x.setAttribute(k, at[k]); return x; }
+  function daily(ad, vs, from, today) {
+    var box = $('[data-plot]'), days = [], sets = (vs ? [[vs, '--that']] : []).concat([[ad, '--this']]).map(function (s) {
+      var m = {}; of(data.days, s[0].id, from).forEach(function (r) { m[r.d] = sum([r]); }); return { name: s[0].name, color: 'var(' + s[1] + ')', at: m };
+    });
+    var first = today; sets.forEach(function (s) { Object.keys(s.at).forEach(function (d) { if (d < first) first = d; }); });
+    for (var d = first; d <= today; d = back(d, -1)) days.push(d);
+    redraw = draw; draw();
+
+    function draw() {
+      var W = Math.max(260, box.clientWidth), H = 260, L = 44, Rr = 52, T = 14, B = 30, max = 0;
+      sets.forEach(function (s) { days.forEach(function (d) { if (s.at[d] && s.at[d].perChat) max = Math.max(max, s.at[d].perChat); }); });
+      var step = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].filter(function (n) { return (max || 100) / n <= 4; })[0] || 10000;
+      var top = Math.ceil((max || 100) / step) * step;
+      var x = function (i) { return days.length === 1 ? (L + W - Rr) / 2 : L + 12 + i * (W - L - Rr - 24) / (days.length - 1); };
+      var y = function (v) { return T + (1 - v / top) * (H - T - B); };
+      var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'img', tabindex: 0, 'aria-label': 'Cost per WhatsApp chat by day. The same figures are in the table under Every day.' });
+      for (var v = 0; v <= top; v += step) {
+        s.appendChild(svg('line', { x1: L, x2: W - Rr, y1: y(v), y2: y(v), stroke: 'rgba(253,247,227,' + (v ? 0.1 : 0.3) + ')' }));
+        var yt = svg('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }); yt.textContent = rs(v); s.appendChild(yt);
+      }
+      var every = Math.ceil(days.length / Math.max(2, Math.floor((W - L - Rr) / 62)));
+      days.forEach(function (d, i) {
+        if ((days.length - 1 - i) % every) return;
+        var xt = svg('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }); xt.textContent = d === today ? 'Today' : shortDay(d); s.appendChild(xt);
+      });
+      var hair = svg('line', { y1: T, y2: H - B, stroke: 'rgba(253,247,227,0.45)', visibility: 'hidden' }); s.appendChild(hair);
+      var ends = [];
+      sets.forEach(function (set) {
+        var path = '', on = false, last = null, dots = [];
+        days.forEach(function (d, i) {
+          var t = set.at[d];
+          if (t && t.perChat != null) { path += (on ? 'L' : 'M') + x(i) + ' ' + y(t.perChat); on = true; last = { i: i, v: t.perChat }; dots.push([x(i), y(t.perChat), 1]); }
+          else { on = false; if (t && t.spend) dots.push([x(i), y(0), 0]); }
+        });
+        s.appendChild(svg('path', { d: path || 'M0 0', fill: 'none', stroke: set.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+        dots.forEach(function (p) { s.appendChild(svg('circle', p[2] ? { cx: p[0], cy: p[1], r: 5, fill: set.color, stroke: '#1b3329', 'stroke-width': 2 } : { cx: p[0], cy: p[1], r: 4, fill: '#1b3329', stroke: set.color, 'stroke-width': 2 })); });
+        if (last && last.i === days.length - 1) ends.push({ x: x(last.i) + 11, y: y(last.v) + 5, v: last.v });
+      });
+      ends.sort(function (a, b) { return a.y - b.y; });
+      if (ends.length === 2 && ends[1].y - ends[0].y < 17) { var mid = (ends[0].y + ends[1].y) / 2; ends[0].y = mid - 8.5; ends[1].y = Math.min(mid + 8.5, H - B + 4); ends[0].y = ends[1].y - 17; }
+      ends.forEach(function (e) { var t = svg('text', { x: e.x, y: e.y, 'class': 'm-end' }); t.textContent = rs(e.v); s.appendChild(t); });
+
+      var tip = el('div', 'm-tip'), now = -1; tip.hidden = true;
+      function show(i) {
+        now = i; var d = days[i];
+        hair.setAttribute('x1', x(i)); hair.setAttribute('x2', x(i)); hair.setAttribute('visibility', 'visible');
+        fill(tip, [el('p', '', d === today ? 'Today so far' : shortDay(d))].concat(sets.slice().reverse().map(function (set) {
+          var t = set.at[d], row = el('div'), k = el('i'); k.style.background = set.color; row.appendChild(k);
+          row.appendChild(el('b', '', !t ? 'Not running' : t.perChat == null ? 'No chats' : rs(t.perChat)));
+          row.appendChild(document.createTextNode(W < 480 ? (t ? many(t.chat, 'chat') : '') : set.name + (t ? ', ' + many(t.chat, 'chat') + ' from ' + rs(t.spend) : ''))); return row;
+        })));
+        tip.hidden = false;
+        var w = tip.offsetWidth, left = x(i) + 14; if (left + w > W) left = x(i) - w - 14;
+        tip.style.transform = 'translate(' + Math.max(0, Math.min(left, W - w)) + 'px, 0)';
+      }
+      function hide() { now = -1; tip.hidden = true; hair.setAttribute('visibility', 'hidden'); }
+      function near(e) {
+        var px = (e.clientX - s.getBoundingClientRect().left), best = 0;
+        days.forEach(function (d, i) { if (Math.abs(x(i) - px) < Math.abs(x(best) - px)) best = i; }); show(best);
+      }
+      s.addEventListener('pointermove', near); s.addEventListener('pointerdown', near); s.addEventListener('pointerleave', hide);
+      s.addEventListener('focus', function () { if (now < 0) show(days.length - 1); }); s.addEventListener('blur', hide);
+      s.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') return hide();
+        var to = e.key === 'ArrowLeft' ? now - 1 : e.key === 'ArrowRight' ? now + 1 : null;
+        if (to === null) return; e.preventDefault(); show(Math.max(0, Math.min(days.length - 1, to)));
+      });
+      fill(box, [s, tip]);
+    }
+  }
+  var wide = window.innerWidth;
+  window.addEventListener('resize', function () { if (redraw && window.innerWidth !== wide) { wide = window.innerWidth; redraw(); } });
+
+  /* ---------- Fetching ---------- */
+  function call(method) {
+    return fetch('/api/ads', { method: method, headers: { 'x-ads-pin': pin || '' } }).then(function (r) {
+      if (r.ok) return r.json();
+      throw { kind: r.status === 401 ? 'pin' : r.status === 429 ? 'locked' : r.status === 503 ? 'setup' : 'server' };
+    });
+  }
+  function showLock(msg) {
+    $('[data-page]').hidden = true; $('[data-lock]').hidden = false;
+    var e = $('[data-pin-err]'); e.hidden = !msg; e.textContent = msg || ''; $('#pin').value = ''; $('#pin').focus();
+  }
+  function forget() { pin = null; data = null; try { localStorage.removeItem(KEY); } catch (e) {} }
+  function fail(e) {
+    var k = e && e.kind;
+    if (k === 'pin') { forget(); return showLock('That PIN didn’t work. Try again.'); }
+    if (k === 'locked') return showLock('Too many wrong tries. Wait 15 minutes, then try again.');
+    if (k === 'setup') return showLock('This page isn’t switched on yet. The Windsor.ai key needs to be added in Vercel.');
+    if (!data) return showLock('Couldn’t reach the page’s figures. Check your connection and try again.');
+    $('[data-load-err]').hidden = false;
+  }
+  function stamp() {
+    var s = '';
+    if (data && data.at) {
+      var d = new Date(data.at), same = d.toDateString() === new Date().toDateString();
+      s = 'Updated ' + (same ? 'today' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })) + ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    }
+    $('[data-updated]').textContent = busy ? (s ? s + '. Checking for newer figures…' : 'Getting the figures…') : s;
+    $('[data-body]').classList.toggle('is-busy', busy);
+  }
+  function got(j) { data = j; stamp(); render(); }
+  // The saved figures show at once; if they are over an hour old, new ones are fetched behind them
+  function update() {
+    if (busy) return; busy = true; $('[data-load-err]').hidden = true; stamp(); render();
+    call('POST').then(function (j) { busy = false; got(j); }, function (e) { busy = false; if (data) { stamp(); render(); } fail(e); });
+  }
+  function start() {
+    call('GET').then(function (j) {
+      try { localStorage.setItem(KEY, pin); } catch (e) {}
+      $('[data-lock]').hidden = true; $('[data-page]').hidden = false; got(j); if (j.due) update();
+    }, fail);
+  }
+  $('[data-pin-form]').addEventListener('submit', function (e) { e.preventDefault(); pin = $('#pin').value.trim(); start(); });
+  $('[data-lock-btn]').addEventListener('click', function () { forget(); showLock(); });
+  $('[data-retry]').addEventListener('click', update);
+  $('[data-ad]').addEventListener('change', function () { pick.ad = this.value; pick.vs = null; render(); });
+  $('[data-vs]').addEventListener('change', function () { pick.vs = this.value; render(); });
+  $('[data-range]').addEventListener('change', function () { pick.range = this.value; render(); });
+  // A page left open brings itself up to date when someone comes back to it
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && pin && data && !busy) call('GET').then(function (j) { got(j); if (j.due) update(); }, fail); });
+
+  if (pin) start(); else showLock();
+})();
+</script>
+</body>
+</html>
