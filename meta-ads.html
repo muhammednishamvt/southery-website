@@ -44,7 +44,7 @@
   .m-key i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 8px; }
   .m-key .m-dash { height: 0; width: 20px; border-top: 2px dashed var(--ivory); border-radius: 0; vertical-align: middle; }
   .m-good { background: var(--good); } .m-bad { background: var(--bad); } .m-flat { background: var(--flat); }
-  .m-sign, .m-row p .m-sign { font-size: .8em; margin-right: 6px; } .m-row p .m-sign--good, .m-sign--good { color: var(--good); } .m-row p .m-sign--bad, .m-sign--bad { color: var(--bad); } .m-row p .m-sign--flat, .m-sign--flat { color: var(--flat); }
+  .m-sign { font-size: .8em; margin-right: 6px; } .m-sign--good { color: var(--good); } .m-sign--bad { color: var(--bad); } .m-sign--flat { color: var(--flat); }
   .m-big { font-size: 44px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
   .m-big small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ivory-soft); margin-left: 8px; }
   .m-verdict { font-size: 15px; margin: 4px 0 18px; }
@@ -59,7 +59,7 @@
   .m-bar { display: block; height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; }
   .m-row { margin-bottom: 14px; font-size: 15px; }
   .m-row p { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
-  .m-row p span:last-child { color: var(--ivory-soft); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+  .m-row p > span:last-child { color: var(--ivory-soft); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
   .m-row b { color: var(--ivory); font-weight: 700; }
   .m-plot { position: relative; }
   .m-plot svg { display: block; width: 100%; border-radius: 8px; touch-action: pan-y; }
