@@ -99,8 +99,8 @@ radius and prices in step with `app.js`, and change the "Last updated" date when
 **Business details elsewhere** — address, phone, founder and links also appear in the JSON-LD block and the meta /
 Open Graph tags in `index.html`, and in the visit and footer sections. Keep them in step with `app.js`.
 
-**Questions (FAQ)** — a short section between Our promise and Find the kitchen: four `<details>` questions (hours,
-delivery, payment, direct-only biriyanis), mirrored in a `FAQPage` JSON-LD block in the head. Change both together.
+**Questions (FAQ)** — a short section between Our promise and Find the kitchen: five `<details>` questions (hours,
+delivery, eating in, payment, direct-only biriyanis), mirrored in a `FAQPage` JSON-LD block in the head. Change both together.
 Address stays as written: "Edappally, Cochin, Keralam" (Nisham's choice).
 
 **Ratings** — the Swiggy and Zomato rating chips (score and number of ratings) and the Google review count in
