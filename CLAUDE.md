@@ -196,8 +196,11 @@ offers "Ask for a Google review on WhatsApp" (prefilled message to the customer)
 WhatsApp ads. PIN-locked with `KITCHEN_PIN`, or with its own PIN if `ADS_PIN` is set in Vercel. **This repo is public: never commit ad figures.**
 They live only in Redis (`ads:data`). `api/ads.js` reads them from Windsor.ai (env var `WINDSOR_API_KEY`): when someone opens the page and the saved
 figures are over an hour old, and once a day by Vercel Cron, so no day is missed. Windsor.ai's own copy of Meta refreshes about every 6 hours, and its free
-plan reaches back 30 days, so each fetch replaces the last 28 days and older days stay saved. New campaigns show up by themselves; the page opens on
-the newest one, compared with the one before it over the days both ran. People reached can't be added up across days, so it is asked for per period.
+plan reaches back 30 days, so each fetch replaces the last 28 days and older days stay saved. The page shows only the ads running now, side by side
+(Nisham's ask, 23 Dec 2026): switched on in Meta (`live`, from `campaign_effective_status`) and with spending today or in the two days before. New
+campaigns show up and ended ones drop off by themselves. **Green and red** follow one rule: the cost of a chat against the average of the running ads together
+(dashed line); green is cheaper, red is dearer or spent that much with no chat, grey is too early to say or right on average. "Side by side" colours the better and weaker ad.
+Colour always comes with an arrow, a word or a place above/below the line. People reached can't be added up across days, so it is asked for per period.
 Names are tidied from the campaign name ("SH WP Beef Dum Biriyani | 19 Dec 26" shows as "Beef Dum Biriyani").
 
 Browser storage keys: `southery-ads-pin` (Meta Ads page), `southery-cart`, `southery-customer` (name, phone and address, remembered for next time), `southery-music`,
@@ -227,6 +230,9 @@ green when on, ivory icon) use the accents as resting fills. On touch screens th
 tap (`:active`); hover styles sit inside `@media (hover: hover)` so they don't stick after a tap.
 Red chilli is too dark for text on the green ground; use it as a fill with ivory text. The accent green
 takes ivory text. Use only this one green for accents; don't add other greens.
+
+The Meta Ads page alone has a lighter green and red (`--good` `#3fb56b`, `--bad` `#e8583a`, set in `meta-ads.html`; Nisham's ask), because the site's accents are too dark for
+thin lines on the green ground. Don't use them elsewhere.
 
 The storefront is dark-only: green ground, ivory type. The Order Desk (`/kitchen`) alone has a light theme (Nisham's choice, 9 Dec 2026): a round sun/moon button in the top-right corner flips it exactly, ivory ground and Malabar green type, by overriding the tokens on `html[data-theme="light"]` in `kitchen.html` (raw ivory tints there use `rgba(var(--ink), a)` so they flip too); text on gold, accent-green and chilli fills keeps its own colour; on hover and tap the green (ivory) button turns accent green with ivory text and a gold button flips to Malabar green with ivory text (each fill sets its own text colour, since the shared hovers use tokens that flip); the logo switches to the green one. Remembered per device as `southery-kitchen-theme`, applied before paint.
 
