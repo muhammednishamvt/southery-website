@@ -85,7 +85,7 @@ first, the kitchen books Porter only after that payment is confirmed, and the cu
 Porter rider (UPI on delivery). The site never adds a delivery fare to the bill.
 Opening hours: `HOURS` in `app.js` (Tuesday to Sunday, 11 am to 11 pm IST, closed Mondays). The site shows "Open now" /
 "Closed now. We open …" under the address. Last orders are at 10:45 pm (`HOURS.lastOrder`, Nisham's choice, 8 Dec 2026); the address line says "Open now, until 11 pm. Last orders at 10:45 pm." While closed (Mondays, before 11 am, and from 10:45 pm), "Send order on WhatsApp" is switched off and the cart says when we open; dishes stay in the cart (`kitchenStatus()` in `app.js`; Nisham's choice, 8 Dec 2026, after a Monday order came in). The desk's "+ Add order" is not affected. The same
-hours are written in the visit section, the FAQ (hidden for now), the JSON-LD (`openingHoursSpecification`) and `scripts/llms-head.md`.
+hours are written in the visit section, the FAQ, the JSON-LD (`openingHoursSpecification`) and `scripts/llms-head.md`.
 Treat these values as business details: change them only when Nisham asks.
 
 **Policy pages** — Terms, Privacy, Refund and cancellation, Delivery and Contact, written for the payment gateway (Razorpay)
@@ -99,8 +99,7 @@ radius and prices in step with `app.js`, and change the "Last updated" date when
 **Business details elsewhere** — address, phone, founder and links also appear in the JSON-LD block and the meta /
 Open Graph tags in `index.html`, and in the visit and footer sections. Keep them in step with `app.js`.
 
-**Questions (FAQ)** — currently hidden (commented out in `index.html`, section and its JSON-LD) until Nisham asks to
-show it. When shown, it's a short section between Our promise and Find the kitchen: four `<details>` questions (hours,
+**Questions (FAQ)** — a short section between Our promise and Find the kitchen: four `<details>` questions (hours,
 delivery, payment, direct-only biriyanis), mirrored in a `FAQPage` JSON-LD block in the head. Change both together.
 Address stays as written: "Edappally, Cochin, Keralam" (Nisham's choice).
 
