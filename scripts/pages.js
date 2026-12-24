@@ -10,7 +10,7 @@ module.exports = [
     h1: 'Malabar dum biriyani in Kochi, cooked in Edappally',
     intro: [
       'Our biriyani is made the Malabar way: short-grain Kaima rice layered with the masala and the meat, sealed, and left on dum until every grain carries it.',
-      'Chicken and beef biriyani are always on the menu. Mutton, fish and prawns biriyani are cooked for direct orders only. Mutton biriyani is priced below; for fish and prawns, message us on WhatsApp for sizes and prices.'
+      'Chicken and beef biriyani are always on the menu. Mutton, fish and prawns biriyani are cooked for direct orders only. Message us on WhatsApp for their sizes and prices.'
     ],
     cta: 'Order biriyani'
   },
@@ -31,7 +31,7 @@ module.exports = [
     description: 'Neypathal, puttu, ghee rice or biriyani rice with chicken or beef curry, in one box. From {min}, delivered across Kochi from Edappally.',
     h1: 'Combo boxes: a Kerala meal in one box',
     intro: [
-      'Each box pairs a Kerala staple with a chicken or beef curry from our kitchen: thin neypathal, steamed puttu, ghee rice or biriyani rice.',
+      'Each box pairs a Kerala staple with a chicken or beef curry from our kitchen: thin neypathal, steamed puttu, ghee rice (neychoru) or biriyani rice.',
       'Boxes start at {min}.'
     ],
     cta: 'Order a combo box'

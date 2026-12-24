@@ -41,8 +41,8 @@ Mutton, fish and prawns biriyani are available only when you order directly from
 
 ### Boxes
 
-- Ghee Rice Chicken Combo (₹269): Fragrant ghee rice with your choice of chicken curry. A full meal in one box.
-- Ghee Rice Beef Combo (₹289): Fragrant ghee rice with our beef curry. A full meal in one box.
+- Ghee Rice Chicken Combo (₹269): Fragrant ghee rice (neychoru) with your choice of chicken curry. A full meal in one box.
+- Ghee Rice Beef Combo (₹289): Fragrant ghee rice (neychoru) with our beef curry. A full meal in one box.
 - Biriyani Rice Chicken Combo (₹279): Spiced biriyani rice paired with our chicken curry, for when you want both in one box.
 - Biriyani Rice Beef Combo (₹299): Spiced biriyani rice paired with our beef curry, for when you want both in one box.
 - Neypathal Chicken Combo (₹239): Soft, thin neypathal with Chicken Varutharachathu.
@@ -52,7 +52,7 @@ Mutton, fish and prawns biriyani are available only when you order directly from
 
 ### Extras
 
-- Ghee Rice (₹189): Kaima rice cooked in ghee with whole spices and fried onions.
+- Ghee Rice (₹189): Neychoru: Kaima rice cooked in ghee with whole spices and fried onions.
 - Biriyani Rice (₹199): Our dum biriyani rice on its own, to pair with any roast or curry.
 
 ### Drinks

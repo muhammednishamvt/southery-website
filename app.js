@@ -44,9 +44,9 @@ var MENU = [
     desc: 'Potato, carrot and beans in coconut milk, scented with green chilli and ginger.' },
 
   { id: 'ghee-rice-chicken-combo', cat: 'boxes', name: 'Ghee Rice Chicken Combo', price: 269,
-    desc: 'Fragrant ghee rice with your choice of chicken curry. A full meal in one box.' },
+    desc: 'Fragrant ghee rice (neychoru) with your choice of chicken curry. A full meal in one box.' },
   { id: 'ghee-rice-beef-combo', cat: 'boxes', name: 'Ghee Rice Beef Combo', price: 289,
-    desc: 'Fragrant ghee rice with our beef curry. A full meal in one box.' },
+    desc: 'Fragrant ghee rice (neychoru) with our beef curry. A full meal in one box.' },
   { id: 'biriyani-rice-chicken-combo', cat: 'boxes', name: 'Biriyani Rice Chicken Combo', price: 279,
     desc: 'Spiced biriyani rice paired with our chicken curry, for when you want both in one box.' },
   { id: 'biriyani-rice-beef-combo', cat: 'boxes', name: 'Biriyani Rice Beef Combo', price: 299,
@@ -60,7 +60,7 @@ var MENU = [
   { id: 'puttu-beef-combo', cat: 'boxes', name: 'Puttu Beef Combo', price: 239,
     desc: 'Steamed rice and coconut puttu with our beef curry to pour over.' },
 
-  { id: 'ghee-rice', cat: 'rice', name: 'Ghee Rice', price: 189, desc: 'Kaima rice cooked in ghee with whole spices and fried onions.' },
+  { id: 'ghee-rice', cat: 'rice', name: 'Ghee Rice', price: 189, desc: 'Neychoru: Kaima rice cooked in ghee with whole spices and fried onions.' },
   { id: 'biriyani-rice', cat: 'rice', name: 'Biriyani Rice', price: 199, desc: 'Our dum biriyani rice on its own, to pair with any roast or curry.' },
 
   { id: 'mint-lemon', cat: 'drinks', name: 'Mint Lemon', price: 60, desc: 'Fresh lime and mint.' },
