@@ -12,7 +12,7 @@ var L = require('./_lib');
 var CODE = /^SO-\d{4}-[A-Z0-9]{4,6}$/, TOK = /^[a-z0-9]{16,40}$/;
 
 function publicView(o) {
-  return { code: o.code, at: o.at, status: o.status, paid: o.paid, payClaim: o.payClaim || null, sent: o.sent, zone: o.zone,
+  return { code: o.code, at: o.at, status: o.status, paid: o.paid, paidOnline: !!(o.payment && o.payment.via === 'razorpay'), payClaim: o.payClaim || null, sent: o.sent, zone: o.zone,
     items: o.items, coupon: o.coupon || null, total: o.total, log: o.log };
 }
 
@@ -24,7 +24,8 @@ module.exports = async function (req, res) {
       var q = L.query(req);
       if (!q.o) {
         var st = await L.redis([['GET', L.STOCK], ['GET', L.STORE]]);
-        return L.send(res, 200, { on: true, off: st[0] ? JSON.parse(st[0]) : {}, closed: st[1] ? Number(st[1]) : null, codes: !!L.privateCode(Date.now()) });
+        return L.send(res, 200, { on: true, off: st[0] ? JSON.parse(st[0]) : {}, closed: st[1] ? Number(st[1]) : null, codes: !!L.privateCode(Date.now()),
+          pay: !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) }); // pay: online payment by Razorpay is set up
       }
       if (!CODE.test(q.o) || !TOK.test(q.t || '')) return L.send(res, 404, { error: 'not found' });
       var raw = await L.redis(['GET', L.key(q.o)]);
@@ -85,7 +86,8 @@ module.exports = async function (req, res) {
       name: L.str(b.name, 80), phone: L.str(b.phone, 20).replace(/[^\d+ ]/g, ''), address: L.str(b.address, 400),
       note: L.str(b.note, 300), zone: ['free', 'porter', 'unsure'].indexOf(b.zone) >= 0 ? b.zone : 'unsure',
       km: L.num(b.km), lat: L.num(b.lat), lng: L.num(b.lng),
-      items: items, total: L.num(b.total), sent: null, status: 'new', paid: false,
+      items: items, total: L.num(b.total), sent: b.online === true ? false : null, status: 'new', paid: false,
+      online: b.online === true, // pay first: it waits under "Not sent" until Razorpay says it's paid
       log: [{ s: 'new', at: now }]
     };
     if (b.coupon) { var cp = L.coupon(b.coupon, items, now); order.coupon = cp.coupon; order.total = cp.total; }

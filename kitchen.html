@@ -89,6 +89,7 @@
   .k-pill--delivered { background: var(--wa-green); }
   .k-pill--cancelled { background: var(--chilli); }
   .k-flag { font-size: 14px; padding: 8px 12px; border-radius: 10px; background: rgba(var(--ink),0.06); color: var(--ivory-soft); }
+  .k-flag--online { background: rgba(0,82,0,0.22); border-left: 3px solid var(--wa-green); color: var(--ivory); }
   .k-flag--pay { background: rgba(247,227,156,0.12); border-left: 3px solid var(--gold); color: var(--ivory); }
   .k-sent { font-size: 14px; color: var(--ivory-soft); }
   .k-sent a { color: var(--ivory); }
@@ -302,7 +303,7 @@
     ['cancelled', 'Cancelled', function (o) { return o.status === 'cancelled'; }],
     ['notsent', 'Not sent', function (o) { return o.sent === false && o.status === 'new'; }]
   ];
-  var pin = null, orders = [], filter = 'active', picked = {}, seen = null, fresh = {}, timer = null, sound = true, rev = null, claimed = {}, days = 30;
+  var pin = null, orders = [], filter = 'active', picked = {}, seen = null, fresh = {}, timer = null, sound = true, rev = null, claimed = {}, onlineSeen = {}, days = 30;
   try {
     pin = localStorage.getItem('southery-kitchen-pin'); sound = localStorage.getItem('southery-kitchen-sound') !== 'off';
     days = Number(localStorage.getItem('southery-kitchen-days')) || 30;
@@ -453,8 +454,18 @@
         $('[data-alert-text]').textContent = claims.length === 1 ? 'Payment screenshot coming for ' + claims[0].code + '. Check the UPI app.' : claims.length + ' customers say they’ve paid. Check the UPI app.';
         $('[data-alert]').hidden = false; ring();
       }
+      // paid online through Razorpay: say it once, and show it (no need to check the UPI app)
+      var online = orders.filter(function (o) { return o.paid && o.payment && o.payment.via === 'razorpay' && !onlineSeen[o.code]; });
+      if (online.length) {
+        setTimeout(function () { online.forEach(function (o) { speak(Math.round(o.total || 0) + ' rupees paid online by ' + (String(o.name || '').trim() || 'a customer') + '.'); }); }, added.length ? 2600 : 0);
+        if (!added.length && !claims.length) {
+          $('[data-alert-text]').textContent = online.length === 1 ? 'Paid online: ' + online[0].code + ' from ' + (online[0].name || 'a customer') + '.' : online.length + ' orders paid online.';
+          $('[data-alert]').hidden = false; bell();
+        }
+      }
     }
-    seen = {}; orders.forEach(function (o) { seen[o.code] = 1; if (o.payClaim) claimed[o.code] = 1; });
+    // a pay-first order (Not sent until paid) rings once it's paid
+    seen = {}; orders.forEach(function (o) { if (o.sent !== false) seen[o.code] = 1; if (o.payClaim) claimed[o.code] = 1; if (o.payment && o.payment.via === 'razorpay') onlineSeen[o.code] = 1; });
     // don't redraw under someone's finger while they're choosing a status
     var a = document.activeElement;
     if (a && a.matches && a.matches('[data-set]')) return;
@@ -515,7 +526,7 @@
     m.push('', (free ? 'Total: ' : 'Food total: ') + rupee(o.total));
     m.push('Delivery: ' + (o.zone === 'pickup' ? 'Pickup from our Edappally kitchen' : o.giveaway ? 'Free (Giveaway)' : o.zone === 'free' ? 'Free Delivery - Please pay only the food total.'
       : o.zone === 'porter' ? 'By Porter. Please pay the rider on arrival.' : 'Free within 3 km; further away by Porter, fare paid to the rider'));
-    m.push('Payment: ' + (o.giveaway ? 'Give Away (' + o.giveaway + ')' : o.paid ? 'UPI, received. Thank you.' : 'UPI to ' + UPI_ID + (o.zone === 'free' ? '.' : o.zone === 'pickup' ? '. Please pay the total.' : '. Please pay only the food total.')), '');
+    m.push('Payment: ' + (o.giveaway ? 'Give Away (' + o.giveaway + ')' : o.paid ? ((o.payment && o.payment.via === 'razorpay') ? 'Paid online, received. Thank you.' : 'UPI, received. Thank you.') : 'UPI to ' + UPI_ID + (o.zone === 'free' ? '.' : o.zone === 'pickup' ? '. Please pay the total.' : '. Please pay only the food total.')), '');
     m.push('Name: ' + o.name);
     if (o.phone) m.push('Phone: ' + o.phone);
     if (o.address) m.push('Address: ' + o.address);
@@ -540,15 +551,18 @@
   }
   function payOnly(o) {
     if (!o.paid) return o.payClaim ? '<p class="k-flag k-flag--pay">Customer says they paid at ' + clock(o.payClaim) + '. Check the screenshot on WhatsApp and the amount in the UPI app, then mark Paid.</p>' : '';
-    if (!o.phone) return '';
+    var online = o.payment && o.payment.via === 'razorpay'
+      ? '<p class="k-flag k-flag--online">Paid online through Razorpay at ' + clock(o.payment.at) + '. Payment ' + esc(o.payment.id) + '.</p>' : '';
+    if (!o.phone) return online;
     var href = 'https://wa.me/' + digits(o.phone) + '?text=' + encodeURIComponent(confirmText(o));
-    return o.confirmedAt
+    return online + (o.confirmedAt
       ? '<p class="k-sent">Payment confirmation sent at ' + clock(o.confirmedAt) + '. <a href="' + href + '" target="_blank" rel="noopener" data-confirm>Send again</a></p>'
-      : '<a class="btn btn--gold btn--block" href="' + href + '" target="_blank" rel="noopener" data-confirm>Send payment confirmation on WhatsApp</a>';
+      : '<a class="btn btn--gold btn--block" href="' + href + '" target="_blank" rel="noopener" data-confirm>Send payment confirmation on WhatsApp</a>');
   }
 
   function card(o) {
-    var flag = o.sent === false ? '<p class="k-flag k-flag--no">The customer said they didn’t send this on WhatsApp.</p>'
+    var flag = o.sent === false && o.online ? '<p class="k-flag k-flag--no">Online payment not completed. The customer may still pay, or order again.</p>'
+      : o.sent === false ? '<p class="k-flag k-flag--no">The customer said they didn’t send this on WhatsApp.</p>'
       : o.sent === null && o.status === 'new' ? '<p class="k-flag">Not confirmed yet. Check WhatsApp for the message.</p>' : '';
     var map = o.lat != null ? '<a class="btn btn--ghost btn--xs" href="https://maps.google.com/?q=' + o.lat + ',' + o.lng + '" target="_blank" rel="noopener">Map</a>' : '';
     var dist = o.zone === 'free' ? 'Free delivery' : o.zone === 'porter' ? 'Porter' : o.zone === 'pickup' ? 'Pickup' : 'Distance not sure';
@@ -830,7 +844,7 @@
       name: 'Orders',
       cols: [['Date and time', D, 18], ['Order code', S, 16], ['Status', S, 16], ['Paid', S, 18], ['Customer said they paid', S, 18], ['Customer', S, 22], ['Phone', S, 16], ['Address', S, 40], ['Delivery', S, 18], ['Distance (km)', N, 12], ['Dishes', S, 50], ['Dish count', N, 10], ['Coupon off (₹)', N, 12], ['Total (₹)', N, 12], ['Note', S, 30], ['How it came', S, 20], ['Sent on WhatsApp', S, 16]],
       rows: list.map(function (o) {
-        return [excelDate(o.at), o.code, STEPS[o.status] || o.status, o.giveaway ? 'Giveaway (' + o.giveaway + ')' : o.paid ? 'Yes' : 'No', o.payClaim ? 'Yes' : '', o.name, o.phone, o.address, ZONE[o.zone] || '',
+        return [excelDate(o.at), o.code, STEPS[o.status] || o.status, o.giveaway ? 'Giveaway (' + o.giveaway + ')' : o.paid ? (o.payment && o.payment.via === 'razorpay' ? 'Yes (Razorpay ' + o.payment.id + ')' : 'Yes') : 'No', o.payClaim ? 'Yes' : '', o.name, o.phone, o.address, ZONE[o.zone] || '',
           o.km == null ? '' : Math.round(o.km * 10) / 10,
           o.items.map(function (i) { return i.q + ' × ' + i.name + (i.opts ? ' (' + i.opts + ')' : ''); }).join('; '),
           o.items.reduce(function (n, i) { return n + i.q; }, 0), o.coupon ? o.coupon.off : '', o.total == null ? '' : o.total, o.note,
