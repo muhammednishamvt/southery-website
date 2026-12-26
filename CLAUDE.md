@@ -89,12 +89,12 @@ hours are written in the visit section, the FAQ, the JSON-LD (`openingHoursSpeci
 Treat these values as business details: change them only when Nisham asks.
 
 **Coupon** — `COUPON` in `app.js`, with the same rule in `api/_lib.js` (keep them in step). Nisham's terms, 26 Dec 2026: 10% off
-food totals above ₹1,200, 15% off above ₹3,500, one tier at a time, direct orders, till the end of 5 January 2027 Kochi time; after that
+food totals above ₹1,200, 15% off above ₹3,500 (`cap`: counts on the first ₹6,000 of the food total, so ₹900 at most), one tier at a time, direct orders, till the end of 5 January 2027 Kochi time; after that
 it disappears by itself. "Above" is strict: exactly ₹1,200 doesn't count. There is no code to type, because the campaign messages don't carry one:
 the cart shows a ticket with how much more to add, then "Redeem and save ₹X". The discount shows in the cart, the WhatsApp message,
 the UPI amount, the Order Desk card, `/track` and the Excel export (Coupon off). It is on the food only, never on the Porter fare, and rounds to
 whole rupees. The server works the discount out again from the dish amounts. The fine print on the ticket is `COUPON.fine`: change its date with `until`.
-**Private coupon code** (Nisham's ask, 26 Dec 2026, for a friends' group): "Have a coupon code?" under the ticket. The code, percentage, minimum and last day
+**Private coupon code** (Nisham's ask, 26 Dec 2026, for a friends' group): "Have a coupon code?" under the ticket. The code, percentage, minimum, maximum (`cap`) and last day
 live only in the Vercel env var `COUPON_CODE` (format in `api/_lib.js`; redeploy after changing it). **This repo is public: never write the code here, in a commit or in a PR.**
 The server checks it (20 wrong tries an hour per visitor) and the box hides when there is no live code. It replaces the season's coupon, never adds to it. Below the code's own minimum, the season's offer applies.
 Orders say "Coupon, X% off", without the code.

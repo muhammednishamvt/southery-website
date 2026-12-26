@@ -76,17 +76,17 @@ function newToken() { return rand(20, 'abcdefghijkmnpqrstuvwxyz23456789'); }
 // The season's coupon: the same rule as COUPON in app.js, keep them in step. Works out the discount again from the
 // dishes, so a changed page can't give itself a bigger one. An order sent just before the end can reach us late
 // (the safety-net resend), so the server accepts it for one more day.
-var COUPON = { id: 'festive-2026', until: Date.UTC(2027, 0, 5, 18, 30), tiers: [{ above: 1200, pct: 10 }, { above: 3500, pct: 15 }] };
+var COUPON = { id: 'festive-2026', until: Date.UTC(2027, 0, 5, 18, 30), tiers: [{ above: 1200, pct: 10 }, { above: 3500, pct: 15, cap: 6000 }] };
 // A private code for a chosen group. This repo is public, so the code lives only in Vercel, as the env var COUPON_CODE:
-//   {"code":"...","pct":20,"above":0,"until":"2027-01-05"}   above: food total to pass (0 for none); until: last day in
-// Kochi, or leave it out for no end. Without the variable, the cart shows no code box.
+//   {"code":"...","pct":20,"above":0,"cap":0,"until":"2027-01-05"}   above: food total to pass (0 for none); cap: the discount
+// counts on this much of the food total at most (0 for no cap); until: last day in Kochi, or leave it out for no end. Without the variable, the cart shows no code box.
 function privateCode(now) {
   try {
     var c = JSON.parse(process.env.COUPON_CODE || 'null');
     if (!c || !c.code || !(c.pct > 0 && c.pct <= 100)) return null;
     var until = c.until ? Date.parse(c.until + 'T00:00:00+05:30') + 86400000 : null;
     if (c.until && !(until > now)) return null; // ended, or a date it can't read
-    return { code: String(c.code).toUpperCase(), pct: Number(c.pct), above: Number(c.above) || 0, until: until };
+    return { code: String(c.code).toUpperCase(), pct: Number(c.pct), above: Number(c.above) || 0, cap: Number(c.cap) || 0, until: until };
   } catch (e) { return null; }
 }
 function checkCode(code, now) {
@@ -98,8 +98,9 @@ function coupon(asked, items, now) {
   if (asked && asked.id === COUPON.id && now < COUPON.until + 86400000) COUPON.tiers.forEach(function (t) { if (sum > t.above) tier = t; });
   var own = asked && asked.id === 'code' && checkCode(asked.code, now - 86400000);
   if (own && sum > own.above) tier = own;
-  var off = tier ? Math.round(sum * tier.pct / 100) : 0;
-  return { coupon: tier ? { id: asked.id, pct: tier.pct, off: off } : null, total: sum - off };
+  var capped = tier && tier.cap && sum > tier.cap ? tier.cap : 0, off = tier ? Math.round((capped || sum) * tier.pct / 100) : 0;
+  return { coupon: tier ? { id: asked.id, pct: tier.pct, off: off, cap: capped || undefined } : null, // cap: only when it held the discount back
+    total: sum - off };
 }
 
 module.exports = { coupon: coupon, privateCode: privateCode, checkCode: checkCode, configured: configured, redis: redis, send: send, body: body, query: query, ip: ip,

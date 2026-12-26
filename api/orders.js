@@ -3,7 +3,7 @@
 //                                       (off: dishes the team switched off on the Order Desk;
 //                                        closed: time the store was switched off on the desk, or null while it's on)
 //   GET  /api/orders?o=CODE&t=TOKEN  -> the order's status, for the tracking page
-//   POST /api/orders  { check: 'CODE' } -> is this coupon code good? { ok, pct, above, until }
+//   POST /api/orders  { check: 'CODE' } -> is this coupon code good? { ok, pct, above, cap, until }
 //   POST /api/orders  { order }      -> save a new order (when "Send order on WhatsApp" is tapped)
 //   POST /api/orders  { answer: true|false, code, token } -> the customer's "Did you send it?" answer
 //   POST /api/orders  { claim: 'paid', code, token }      -> customer tapped "I've paid. Send the screenshot"
@@ -41,7 +41,7 @@ module.exports = async function (req, res) {
       var tries = 'codefail:' + L.ip(req);
       if (Number(await L.redis(['GET', tries])) >= 20) return L.send(res, 429, { error: 'slow down' });
       var good = L.checkCode(L.str(b.check, 30), Date.now());
-      if (good) return L.send(res, 200, { ok: true, pct: good.pct, above: good.above, until: good.until });
+      if (good) return L.send(res, 200, { ok: true, pct: good.pct, above: good.above, cap: good.cap, until: good.until });
       await L.redis([['INCR', tries], ['EXPIRE', tries, 3600]]);
       return L.send(res, 200, { ok: false });
     }

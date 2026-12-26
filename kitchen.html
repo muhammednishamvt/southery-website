@@ -566,7 +566,7 @@
           '<a class="btn btn--ghost btn--xs" href="https://wa.me/' + digits(o.phone) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + map + '</div>' +
       '<ul class="k-items">' + o.items.map(function (i) {
         return '<li><span class="q">' + i.q + '×</span><span>' + esc(i.name) + (i.opts ? '<small>' + esc(i.opts) + '</small>' : '') + '</span><span>' + rupee(i.amount) + '</span></li>';
-      }).join('') + (o.coupon ? '<li><span class="q"></span><span>Coupon, ' + o.coupon.pct + '% off</span><span>−' + rupee(o.coupon.off) + '</span></li>' : '') + '</ul>' +
+      }).join('') + (o.coupon ? '<li><span class="q"></span><span>Coupon, ' + o.coupon.pct + '% off' + (o.coupon.cap ? ' the first ' + rupee(o.coupon.cap) : '') + '</span><span>−' + rupee(o.coupon.off) + '</span></li>' : '') + '</ul>' +
       (o.note ? '<p class="k-note">' + esc(o.note) + '</p>' : '') +
       '<div class="k-sum"><div><strong>' + rupee(o.total) + '</strong> <span>' + (o.zone === 'free' || o.zone === 'pickup' ? '' : 'food only; delivery paid to the rider') + '</span></div>' +
         (o.giveaway ? '<span class="k-give">Giveaway · ' + esc(o.giveaway) + '</span>'
