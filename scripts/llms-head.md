@@ -5,7 +5,7 @@
 - Also known as: Southery Kitchen, Southery Cloud Kitchen (Southery Kitchen LLP).
 - Website and ordering: https://southery.cloud
 - Dish pages: https://southery.cloud/biriyani, https://southery.cloud/malabar-dishes, https://southery.cloud/combo-boxes
-- Order directly: build the order on the website and send it on WhatsApp (+91 86100 71212), then pay by UPI.
+- Order directly: build the order on the website, pay online through Razorpay (UPI, card or net banking), then send it on WhatsApp (+91 86100 71212).
 - Delivery: free within 3 km of the Edappally kitchen. Further away, Southery books Porter once the food payment comes through, and the customer pays the delivery fare to the rider.
 - Opening hours: Tuesday to Sunday, 11 am to 11 pm (India time), last orders at 10:45 pm. Closed on Mondays.
 - Eating in: indoor and outdoor seating at the Edappally kitchen. Reserve a table on WhatsApp. UPI and cards accepted there.
