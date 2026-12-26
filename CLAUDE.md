@@ -93,7 +93,11 @@ food totals above ₹1,200, 15% off above ₹3,500, one tier at a time, direct o
 it disappears by itself. "Above" is strict: exactly ₹1,200 doesn't count. There is no code to type, because the campaign messages don't carry one:
 the cart shows a ticket with how much more to add, then "Redeem and save ₹X". The discount shows in the cart, the WhatsApp message,
 the UPI amount, the Order Desk card, `/track` and the Excel export (Coupon off). It is on the food only, never on the Porter fare, and rounds to
-whole rupees. The server works the discount out again from the dish amounts. The fine print on the ticket is in `index.html`: change its date with `until`.
+whole rupees. The server works the discount out again from the dish amounts. The fine print on the ticket is `COUPON.fine`: change its date with `until`.
+**Private coupon code** (Nisham's ask, 26 Dec 2026, for a friends' group): "Have a coupon code?" under the ticket. The code, percentage, minimum and last day
+live only in the Vercel env var `COUPON_CODE` (format in `api/_lib.js`; redeploy after changing it). **This repo is public: never write the code here, in a commit or in a PR.**
+The server checks it (20 wrong tries an hour per visitor) and the box hides when there is no live code. It replaces the season's coupon, never adds to it. Below the code's own minimum, the season's offer applies.
+Orders say "Coupon, X% off", without the code.
 
 **Policy pages** — Terms, Privacy, Refund and cancellation, Delivery and Contact, written for the payment gateway (Razorpay)
 and customers. Built by `node scripts/policies.js` from the words and business details (`BIZ`) in that script; never edit
