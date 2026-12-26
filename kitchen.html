@@ -464,7 +464,8 @@
         }
       }
     }
-    seen = {}; orders.forEach(function (o) { seen[o.code] = 1; if (o.payClaim) claimed[o.code] = 1; if (o.payment && o.payment.via === 'razorpay') onlineSeen[o.code] = 1; });
+    // a pay-first order (Not sent until paid) rings once it's paid
+    seen = {}; orders.forEach(function (o) { if (o.sent !== false) seen[o.code] = 1; if (o.payClaim) claimed[o.code] = 1; if (o.payment && o.payment.via === 'razorpay') onlineSeen[o.code] = 1; });
     // don't redraw under someone's finger while they're choosing a status
     var a = document.activeElement;
     if (a && a.matches && a.matches('[data-set]')) return;
@@ -560,7 +561,8 @@
   }
 
   function card(o) {
-    var flag = o.sent === false ? '<p class="k-flag k-flag--no">The customer said they didn’t send this on WhatsApp.</p>'
+    var flag = o.sent === false && o.online ? '<p class="k-flag k-flag--no">Online payment not completed. The customer may still pay, or order again.</p>'
+      : o.sent === false ? '<p class="k-flag k-flag--no">The customer said they didn’t send this on WhatsApp.</p>'
       : o.sent === null && o.status === 'new' ? '<p class="k-flag">Not confirmed yet. Check WhatsApp for the message.</p>' : '';
     var map = o.lat != null ? '<a class="btn btn--ghost btn--xs" href="https://maps.google.com/?q=' + o.lat + ',' + o.lng + '" target="_blank" rel="noopener">Map</a>' : '';
     var dist = o.zone === 'free' ? 'Free delivery' : o.zone === 'porter' ? 'Porter' : o.zone === 'pickup' ? 'Pickup' : 'Distance not sure';

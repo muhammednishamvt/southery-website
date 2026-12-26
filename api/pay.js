@@ -53,6 +53,7 @@ async function load(code) { var raw = await L.redis(['GET', L.key(code)]); retur
 async function markPaid(o, payment) {
   if (o.paid && o.payment && o.payment.id === payment.id) return;
   o.paid = true;
+  if (o.sent === false) o.sent = true; // a pay-first order reaches the desk's New orders once it's paid
   o.payment = { via: 'razorpay', id: payment.id, order: payment.order, method: payment.method || null, at: Date.now() };
   await L.redis([['SET', L.key(o.code), JSON.stringify(o), 'KEEPTTL'], ['INCR', L.REV]]);
 }

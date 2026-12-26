@@ -208,6 +208,10 @@ price × quantity (options only add), the coupon must add up, and the total must
 and the customer pays by UPI. One Razorpay order per amount (`rzp` on the order), reused on a second tap. On success the server checks
 the signature (HMAC-SHA256 of `order_id|payment_id` with the secret) and marks the order Paid (`payment: {via: 'razorpay', id, …}`); the
 webhook (`payment.captured` / `order.paid`, URL `https://southery.cloud/api/pay`) does the same if the customer closes the page first.
+**Pay first** (Nisham's ask, 26 Dec 2026): with the keys on, the cart's gold action is "Pay ₹X now" and "Or send on WhatsApp" (pay by UPI after) is the
+outlined backup. Pay saves the order (`online: true`, `sent: false`, so it sits under Not sent and doesn't ring) and opens Razorpay; once paid it is
+`sent: true` and rings like any new order. The cart is cleared and a "Payment received" step offers "Send order on WhatsApp" (the order message with
+"Payment: Paid online, ₹X (Razorpay id)"); it stays on reload until "Start a new order". An unpaid pay-first attempt is forgotten on reload.
 The desk card says "Paid online through Razorpay" with the payment id, the desk says it out loud once, `/track` says "Paid online",
 and the Excel export's Paid column shows the payment id. Porter fares stay outside Razorpay, paid to the rider.
 

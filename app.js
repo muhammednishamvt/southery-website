@@ -459,6 +459,15 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     return { open: open, ordering: false, next: next };
   }
 
+  // With Razorpay on, "Pay ₹X now" is the cart's gold action and WhatsApp + UPI the backup below it
+  function paintPayFirst(s) {
+    var pf = $('[data-pay-first]'), send = $('[data-send]'), on = payOn && ordersOn;
+    pf.hidden = !on; if (!on) $('[data-pay-err]').hidden = true; pf.disabled = s.n === 0 || !kitchenStatus().ordering;
+    pf.textContent = 'Pay ' + rupee(s.t) + ' now';
+    send.classList.toggle('btn--gold', !on); send.classList.toggle('btn--ghost', on);
+    $('[data-send-label]').textContent = on ? 'Or send on ' : 'Send order on ';
+    $('[data-fine]').textContent = on ? 'Pay online with UPI, cards or net banking, then send your order on WhatsApp. Or send it first and pay by UPI.' : 'Pay by UPI once your order is sent.';
+  }
   var sentEl = $('[data-sent]'), pendEl = $('[data-pending]'), notice = $('[data-notice]');
   function renderCoupon(s, sent) {
     var box = $('[data-coupon]'), c = s.coupon, ready = c.tier && !s.off, own = privLive(), show = (own || couponLive()) && s.n > 0 && !sent;
@@ -536,6 +545,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     form.hidden = s.n === 0 || sent;
     $('.drawer__foot').hidden = sent;
     $('[data-send]').disabled = s.n === 0 || !kitchenStatus().ordering;
+    paintPayFirst(s);
     $('[data-lines]').hidden = sent;
     renderCoupon(s, sent);
     $('[data-total-label]').textContent = where.zone === 'free' ? 'Total' : 'Food total';
@@ -636,7 +646,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     if (!window.fetch) return;
     fetch('/api/orders').then(function (r) { return r.json(); }).then(function (j) {
       ordersOn = !!j.on; stockOff = j.off || {}; codesOn = !!j.codes;
-      if (payOn !== !!j.pay) { payOn = !!j.pay; var pp = read('southery-pending', null); if (pp && pp.sent && !sentEl.hidden) showPaid(pp.code, pp.free, pp.token); }
+      if (payOn !== !!j.pay) { payOn = !!j.pay; paintPayFirst(totals()); var pp = read('southery-pending', null); if (pp && pp.sent && !sentEl.hidden) showPaid(pp.code, pp.free, pp.token); }
       if (priv) { // a code kept from earlier: still good?
         var kept = priv.code;
         checkCode(kept).then(function (c) {
@@ -695,44 +705,58 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   }
 
-  $('[data-send]').addEventListener('click', function () {
-    if (!kitchenStatus().ordering) return;
-    var err = $('[data-error]'), s = totals();
+  // The checkout form: returns the customer's details, or shows what's missing and returns null
+  function readCheckout() {
+    var err = $('[data-error]');
     var name = form.name.value.trim(), phone = form.phone.value.trim(), addr = form.address.value.trim(), note = form.note.value.trim();
     var problem = !name ? ['Add your name so we know who the order is for.', form.name]
       : phone.replace(/\D/g, '').length < 10 ? ['Add a phone number so our rider can reach you.', form.phone]
       : !addr ? ['Add a delivery address so we know where to bring it.', form.address]
       : !where.zone ? ['Tell us roughly where you are, so we can sort delivery.', $('[data-locate]')]
       : where.km > MAX_KM ? ['We deliver up to ' + MAX_KM + ' km from our Edappally kitchen, and you’re about ' + where.km.toFixed(1) + ' km away. We can’t take this order.', $('[data-locate]')] : null;
-    if (problem) { err.hidden = false; err.textContent = problem[0]; problem[1].focus(); return; }
+    if (problem) { err.hidden = false; err.textContent = problem[0]; problem[1].focus(); return null; }
     err.hidden = true;
     write('southery-customer', { name: name, phone: phone, address: addr });
-
-    var code = orderCode(), free = where.zone === 'free', token = rand(20, 'abcdefghijkmnpqrstuvwxyz23456789');
+    return { name: name, phone: phone, address: addr, note: note };
+  }
+  // The order as saved to the desk, and its WhatsApp message. msg(paid, paymentId) gives the message lines;
+  // with paid, the payment line says it's already paid online.
+  function buildOrder(c) {
+    var s = totals(), code = orderCode(), free = where.zone === 'free', token = rand(20, 'abcdefghijkmnpqrstuvwxyz23456789');
     var track = ordersOn ? trackUrl({ code: code, token: token }) : null;
-    var msg = ['Hi Southery, I’d like to place an order.', 'Order ' + code, ''];
-    s.ls.forEach(function (l) {
-      msg.push(l.q + ' × ' + l.d.name + ' — ' + rupee(l.q * l.unit));
-      var o = describe(l); if (o) msg.push('    ' + o);
-    });
-    msg.push('');
-    if (s.off) msg.push('Dishes: ' + rupee(s.sum), (s.coupon.tier === priv ? 'Coupon' : COUPON.name) + ' (' + s.pct + '% off): −' + rupee(s.off));
-    msg.push((free ? 'Total: ' : 'Food total: ') + rupee(s.t));
-    msg.push('Delivery: ' + (free ? 'Free (within 3 km)' : where.zone === 'porter' ? 'Porter. I’ll pay the fare to the rider' : 'Not sure of the distance (Porter beyond 3 km, fare paid to the rider)'));
-    msg.push('Payment: UPI', '');
-    msg.push('Name: ' + name, 'Phone: ' + phone, 'Address: ' + addr);
-    if (where.lat != null) msg.push('Location: https://maps.google.com/?q=' + where.lat.toFixed(6) + ',' + where.lng.toFixed(6));
-    if (note) msg.push('Note: ' + note);
-    if (track) msg.push('', 'Track this order: ' + track);
-    // Save to the order desk first, then open WhatsApp: on phones the switch to WhatsApp can freeze this page
-    var order = { code: code, token: token, name: name, phone: phone, address: addr, note: note, zone: where.zone,
+    var order = { code: code, token: token, name: c.name, phone: c.phone, address: c.address, note: c.note, zone: where.zone,
       km: where.km, lat: where.lat, lng: where.lng, total: s.t, coupon: s.off ? { id: s.coupon.tier === priv ? 'code' : COUPON.id, code: s.coupon.tier === priv ? priv.code : undefined, pct: s.pct, off: s.off } : null,
       items: s.ls.map(function (l) { return { q: l.q, name: l.d.name, opts: describe(l), amount: l.q * l.unit }; }) };
-    api(order);
-    window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg.join('\n')), '_blank', 'noopener');
+    function msg(paid, pid) {
+      var m = ['Hi Southery, I’d like to place an order.', 'Order ' + code, ''];
+      s.ls.forEach(function (l) {
+        m.push(l.q + ' × ' + l.d.name + ' — ' + rupee(l.q * l.unit));
+        var o = describe(l); if (o) m.push('    ' + o);
+      });
+      m.push('');
+      if (s.off) m.push('Dishes: ' + rupee(s.sum), (s.coupon.tier === priv ? 'Coupon' : COUPON.name) + ' (' + s.pct + '% off): −' + rupee(s.off));
+      m.push((free ? 'Total: ' : 'Food total: ') + rupee(s.t));
+      m.push('Delivery: ' + (free ? 'Free (within 3 km)' : where.zone === 'porter' ? 'Porter. I’ll pay the fare to the rider' : 'Not sure of the distance (Porter beyond 3 km, fare paid to the rider)'));
+      m.push(paid ? 'Payment: Paid online, ' + rupee(paid) + (pid ? ' (Razorpay ' + pid + ')' : '') : 'Payment: UPI', '');
+      m.push('Name: ' + c.name, 'Phone: ' + c.phone, 'Address: ' + c.address);
+      if (where.lat != null) m.push('Location: https://maps.google.com/?q=' + where.lat.toFixed(6) + ',' + where.lng.toFixed(6));
+      if (c.note) m.push('Note: ' + c.note);
+      if (track) m.push('', 'Track this order: ' + track);
+      return m.join('\n');
+    }
+    return { code: code, token: token, free: free, track: track, order: order, msg: msg };
+  }
+
+  $('[data-send]').addEventListener('click', function () {
+    if (!kitchenStatus().ordering) return;
+    var c = readCheckout(); if (!c) return;
+    var b = buildOrder(c);
+    // Save to the order desk first, then open WhatsApp: on phones the switch to WhatsApp can freeze this page
+    api(b.order);
+    window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(b.msg()), '_blank', 'noopener');
 
     // We can't see whether they pressed send inside WhatsApp, so ask before showing the payment step.
-    write('southery-pending', { code: code, free: free, token: track ? token : null, order: order });
+    write('southery-pending', { code: b.code, free: b.free, token: b.track ? b.token : null, order: b.order });
     notice.hidden = true; pendEl.hidden = false; renderCart();
     $('.drawer__body').scrollTop = 0; $('[data-pending-title]').focus({ preventScroll: true });
   });
@@ -794,14 +818,15 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     return fetch('/api/pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
   }
-  function payOnline(btn) {
-    var p = read('southery-pending', null), err = $('[data-rzp-err]'), label = btn.textContent;
-    if (!p || !tokenOf(p)) return;
+  // Opens Razorpay for a saved order p. onPaid runs once the server has checked the signature.
+  // backup: the words for the other way to pay, shown with every problem.
+  function openRzp(p, btn, err, onPaid, backup) {
+    var label = btn.textContent;
     var say = function (text) { err.textContent = text; err.hidden = false; btn.disabled = false; btn.textContent = label; };
     err.hidden = true; btn.disabled = true; btn.textContent = 'Opening Razorpay…';
     resave(p).then(function () { return postPay({ code: p.code, token: tokenOf(p) }); }).then(function (o) {
-      if (o.error === 'paid') { p.paidOnline = true; write('southery-pending', p); return showPaid(p.code, p.free, p.token); }
-      if (!o.order_id) return say(o.error === 'upi only' ? 'This order can’t be paid online. Please pay by UPI below.' : 'We couldn’t start the payment. Please try again, or pay by UPI below.');
+      if (o.error === 'paid') return onPaid(p.order && p.order.total != null ? p.order.total : totals().t);
+      if (!o.order_id) return say(o.error === 'upi only' ? 'This order can’t be paid online. ' + backup : 'We couldn’t start the payment. Please try again. ' + backup);
       loadRzp(function () {
         var rzp = new window.Razorpay({
           key: o.key, order_id: o.order_id, amount: o.amount, currency: o.currency,
@@ -813,19 +838,53 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
             postPay({ verify: true, code: p.code, token: tokenOf(p), razorpay_order_id: r.razorpay_order_id,
               razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature }).then(function (v) {
               if (!v.ok) return say('We couldn’t confirm that payment. If money left your account, message us on WhatsApp with order ' + p.code + '.');
-              p.paidOnline = true; write('southery-pending', p);
-              paidOnlineView(Number(o.amount) / 100, p.code, p.token);
+              onPaid(Number(o.amount) / 100, r.razorpay_payment_id);
             }, function () { say('We couldn’t reach our server to confirm the payment. If money left your account, message us on WhatsApp with order ' + p.code + '.'); });
           },
-          modal: { ondismiss: function () { say('Payment cancelled. You can try again, or pay by UPI below.'); } }
+          modal: { ondismiss: function () { say('Payment cancelled. You can try again. ' + backup); } }
         });
         rzp.on('payment.failed', function (r) {
           var why = r && r.error && r.error.description;
-          err.textContent = 'The payment didn’t go through' + (why ? ': ' + why : '') + '. You can try again, or pay by UPI below.'; err.hidden = false;
+          err.textContent = 'The payment didn’t go through' + (why ? ': ' + why : '') + '. You can try again. ' + backup; err.hidden = false;
         });
         rzp.open();
-      }, function () { say('Razorpay didn’t load. Check your connection, or pay by UPI below.'); });
-    }, function () { say('We couldn’t start the payment. Please try again, or pay by UPI below.'); });
+      }, function () { say('Razorpay didn’t load. Check your connection. ' + backup); });
+    }, function () { say('We couldn’t start the payment. Please try again. ' + backup); });
+  }
+  // The payment step after a WhatsApp order (the UPI way): Razorpay as well
+  function payOnline(btn) {
+    var p = read('southery-pending', null);
+    if (!p || !tokenOf(p)) return;
+    openRzp(p, btn, $('[data-rzp-err]'), function (t) {
+      p.paidOnline = true; write('southery-pending', p); paidOnlineView(t, p.code, p.token);
+    }, 'Or pay by UPI below.');
+  }
+
+  // Pay first (Nisham's flow, 26 Dec 2026): Pay in the cart, then a "Payment received" step with
+  // "Send order on WhatsApp". The order is saved first and waits on the desk under Not sent until it's paid.
+  $('[data-pay-first]').addEventListener('click', function () {
+    if (!kitchenStatus().ordering || this.disabled) return;
+    var c = readCheckout(); if (!c) return;
+    var b = buildOrder(c), btn = this;
+    b.order.online = true;
+    var p = { code: b.code, free: b.free, token: b.token, order: b.order, online: true };
+    write('southery-pending', p);
+    openRzp(p, btn, $('[data-pay-err]'), function (t, pid) {
+      p.paidOnline = true; p.amount = t; p.msg = b.msg(t, pid); write('southery-pending', p);
+      cart = {}; save(); setRedeemed(false); form.note.value = ''; renderControls();
+      paidFirstView(p);
+    }, 'Or send your order on WhatsApp and pay by UPI.');
+  });
+  function paidFirstView(p) {
+    $('[data-sent-title]').textContent = 'Payment received. Thank you.';
+    $('[data-sent-text]').textContent = 'We have your ' + rupee(p.amount) + ' for order ' + p.code + '. Now send your order on WhatsApp, so it reaches our chat with your note.' +
+      (p.free ? '' : ' Beyond 3 km we book Porter and you pay the fare to the rider.');
+    $('[data-pay]').innerHTML = (p.waSent
+      ? '<p class="pay__done">Order sent on WhatsApp. <button type="button" class="btn btn--ghost btn--xs" data-wa-after>Send again</button></p>'
+      : '<button type="button" class="btn btn--gold btn--block btn--wa" data-wa-after>Send order on WhatsApp</button>') +
+      '<p class="pay__ref">Order reference ' + p.code + '</p>' +
+      (p.token ? '<a class="btn btn--ghost btn--block pay__track" href="' + trackUrl({ code: p.code, token: p.token }) + '" target="_blank" rel="noopener">Follow your order</a>' : '');
+    pendEl.hidden = true; notice.hidden = true; sentEl.hidden = false; renderCart(); $('.drawer__body').scrollTop = 0; $('[data-sent-title]').focus({ preventScroll: true });
   }
 
   $('[data-pending-yes]').addEventListener('click', function () {
@@ -846,6 +905,10 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   (function () {
     var p = read('southery-pending', null);
     if (p && !p.resent) { resave(p); p.resent = true; write('southery-pending', p); }
+    if (p && p.online) { // pay first: show the paid step again, or forget an attempt that wasn't paid
+      if (p.paidOnline) paidFirstView(p); else try { localStorage.removeItem('southery-pending'); } catch (e) {}
+      return;
+    }
     if (!p || totals().n === 0) return;
     if (p.sent) showPaid(p.code, p.free, p.token); else { pendEl.hidden = false; renderCart(); }
   })();
@@ -853,6 +916,13 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   sentEl.addEventListener('click', function (e) {
     // "I've paid. Send the screenshot": open our WhatsApp chat ready for the screenshot,
     // and tell the order desk the customer says they've paid
+    var wa = e.target.closest('[data-wa-after]');
+    if (wa) {
+      var pa = read('southery-pending', null); if (!pa || !pa.msg) return;
+      window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(pa.msg), '_blank', 'noopener');
+      if (!pa.waSent) { pa.waSent = true; write('southery-pending', pa); api({ answer: true, code: pa.code, token: tokenOf(pa) }); }
+      paidFirstView(pa); return;
+    }
     var rb = e.target.closest('[data-rzp]');
     if (rb) { if (!rb.disabled) payOnline(rb); return; }
     var pp = e.target.closest('[data-paid-proof]');
@@ -1123,7 +1193,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       if (s.off) { // Store OFF on the Order Desk (a holiday): no reopening time, since the team switches it back on
         if (now) { now.hidden = false; now.textContent = ' Closed today for a holiday. We’ll be back soon.'; now.classList.remove('is-open'); }
         if (note) { note.hidden = false; note.textContent = 'We’re closed today for a holiday and can’t take orders right now. Your dishes stay in your cart, so you can send the order when we’re back.'; }
-        $('[data-send]').disabled = true;
+        $('[data-send]').disabled = true; $('[data-pay-first]').disabled = true;
         return;
       }
       if (now) { now.hidden = false; now.textContent = s.open ? ' Open now, until 11 pm. Last orders at 10:45 pm.' : ' Closed now. We open ' + when + '.'; now.classList.toggle('is-open', s.open); }
@@ -1132,6 +1202,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
         note.textContent = s.ordering ? '' : (s.open ? 'We take the last orders at 10:45 pm, and open again ' : 'We’re closed now and open ') + when + '. Your dishes stay in your cart, so you can send the order then.';
       }
       $('[data-send]').disabled = !s.ordering || totals().n === 0; // no orders while closed or after last orders
+      $('[data-pay-first]').disabled = !s.ordering || totals().n === 0;
     }
     paintOpen = paint;
     paint(); setInterval(paint, 60000);

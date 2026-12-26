@@ -86,7 +86,8 @@ module.exports = async function (req, res) {
       name: L.str(b.name, 80), phone: L.str(b.phone, 20).replace(/[^\d+ ]/g, ''), address: L.str(b.address, 400),
       note: L.str(b.note, 300), zone: ['free', 'porter', 'unsure'].indexOf(b.zone) >= 0 ? b.zone : 'unsure',
       km: L.num(b.km), lat: L.num(b.lat), lng: L.num(b.lng),
-      items: items, total: L.num(b.total), sent: null, status: 'new', paid: false,
+      items: items, total: L.num(b.total), sent: b.online === true ? false : null, status: 'new', paid: false,
+      online: b.online === true, // pay first: it waits under "Not sent" until Razorpay says it's paid
       log: [{ s: 'new', at: now }]
     };
     if (b.coupon) { var cp = L.coupon(b.coupon, items, now); order.coupon = cp.coupon; order.total = cp.total; }
