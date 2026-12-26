@@ -88,6 +88,13 @@ Opening hours: `HOURS` in `app.js` (Tuesday to Sunday, 11 am to 11 pm IST, close
 hours are written in the visit section, the FAQ, the JSON-LD (`openingHoursSpecification`) and `scripts/llms-head.md`.
 Treat these values as business details: change them only when Nisham asks.
 
+**Coupon** — `COUPON` in `app.js`, with the same rule in `api/_lib.js` (keep them in step). Nisham's terms, 26 Dec 2026: 10% off
+food totals above ₹1,200, 15% off above ₹3,500, one tier at a time, direct orders, till the end of 5 January 2027 Kochi time; after that
+it disappears by itself. "Above" is strict: exactly ₹1,200 doesn't count. There is no code to type, because the campaign messages don't carry one:
+the cart shows a ticket with how much more to add, then "Redeem and save ₹X". The discount shows in the cart, the WhatsApp message,
+the UPI amount, the Order Desk card, `/track` and the Excel export (Coupon off). It is on the food only, never on the Porter fare, and rounds to
+whole rupees. The server works the discount out again from the dish amounts. The fine print on the ticket is in `index.html`: change its date with `until`.
+
 **Policy pages** — Terms, Privacy, Refund and cancellation, Delivery and Contact, written for the payment gateway (Razorpay)
 and customers. Built by `node scripts/policies.js` from the words and business details (`BIZ`) in that script; never edit
 the HTML by hand. Nisham's rules (17 Dec 2026): a paid order can be cancelled for a full refund until we start cooking it;
@@ -202,7 +209,7 @@ campaigns show up and ended ones drop off by themselves. **Green and red** follo
 Colour always comes with an arrow, a word or a place above/below the line. People reached can't be added up across days, so it is asked for per period.
 Names are tidied from the campaign name ("SH WP Beef Dum Biriyani | 19 Dec 26" shows as "Beef Dum Biriyani").
 
-Browser storage keys: `southery-ads-pin` (Meta Ads page), `southery-cart`, `southery-customer` (name, phone and address, remembered for next time), `southery-music`,
+Browser storage keys: `southery-ads-pin` (Meta Ads page), `southery-cart`, `southery-coupon` (redeemed or not), `southery-customer` (name, phone and address, remembered for next time), `southery-music`,
 `southery-pending`, `southery-installed` (and `southery-install-seen` in sessionStorage); on the kitchen page `southery-kitchen-pin`, `southery-kitchen-sound`, `southery-kitchen-days` and `southery-kitchen-theme`.
 
 ## Brand rules
