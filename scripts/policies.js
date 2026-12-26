@@ -10,7 +10,7 @@ var BIZ = {
   name: 'Southery', legal: 'Southery Kitchen LLP',
   address: 'SNRA 27, Ground Floor, Sahrdaya Nagar Road, Edappally, Cochin, Keralam 682024',
   phone: '+91 86100 71212', wa: '918610071212', email: 'southerykitchen@gmail.com',
-  updated: '17 December 2026'
+  updated: '26 December 2026'
 };
 var WA = '<a href="https://wa.me/' + BIZ.wa + '">WhatsApp ' + BIZ.phone + '</a>';
 var MAIL = '<a href="mailto:' + BIZ.email + '">' + BIZ.email + '</a>';
@@ -20,7 +20,7 @@ var PAGES = [
     body: [
       ['Who we are', '<p>Southery is a delivery-first Malabar cloud kitchen run by ' + BIZ.legal + ', ' + BIZ.address + '. These terms apply when you order from us through southery.cloud or directly on WhatsApp.</p>'],
       ['Placing an order', '<p>You build your order on southery.cloud and send it to our kitchen on WhatsApp. An order is accepted when we confirm it on WhatsApp. We cook to order, so please check your dishes, address and phone number before you send it.</p><p>We take orders Tuesday to Sunday, 11 am to 11 pm (India time), with last orders at 10:45 pm. We are closed on Mondays.</p>'],
-      ['Prices and payment', '<p>Prices are listed on our menu in Indian rupees. Some dishes, such as mutton, fish and prawns biriyani, are priced on request; we confirm the price on WhatsApp before you pay.</p><p>You pay for the food online, by UPI or through our payment partner Razorpay. We do not take cash on delivery. For deliveries by Porter, the delivery fare is separate and is paid to the rider; it is never added to your food bill.</p>'],
+      ['Prices and payment', '<p>Prices are listed on our menu in Indian rupees. Some dishes, such as mutton, fish and prawns biriyani, are priced on request; we confirm the price on WhatsApp before you pay.</p><p>You pay for the food online, in the cart, before we cook it. Payments are taken only through our payment partner Razorpay, by UPI, debit or credit card, or net banking. After paying, you send your order to us on WhatsApp. We do not take cash on delivery.</p><p>Online payments are processed securely by Razorpay. Your order is confirmed once your payment is confirmed. If a payment fails or is cancelled, no order is placed, and you can try again. Any discount or coupon is shown in the cart and taken off before you pay.</p><p>For deliveries by Porter, the delivery fare is separate and is paid to the rider; it is never added to your food bill and is never charged through Razorpay.</p>'],
       ['Availability', '<p>Our dishes are cooked in small batches. If a dish runs out after you order, we will tell you on WhatsApp and offer a replacement or a refund for it.</p>'],
       ['Cancellations and refunds', '<p>See our <a href="/refunds">refund and cancellation policy</a>.</p>'],
       ['Delivery', '<p>See our <a href="/delivery">delivery policy</a>.</p>'],
@@ -44,7 +44,8 @@ var PAGES = [
       ['Cancelling an order', '<p>You can cancel a paid order for a full refund until we start cooking it. Message us on ' + WA + ' as soon as you can. Once your order is being prepared, it can no longer be cancelled, because we cook every order fresh for you.</p>'],
       ['When we cancel', '<p>If we can’t fulfil your order, for example because a dish has run out or your address is beyond our delivery area, we will tell you on WhatsApp and refund you in full for anything we can’t send.</p>'],
       ['If something is wrong', '<p>If a dish is missing, wrong, spilled, or not up to our standard, message us on ' + WA + ' within one hour of delivery, with a photo. We will replace the affected item or refund it.</p>'],
-      ['How refunds are paid', '<p>Refunds go back to the original payment method within 5 to 7 working days of our confirming them. For UPI payments, the refund goes to the same UPI account.</p>'],
+      ['How refunds are paid', '<p>Refunds go back to the original payment method within 5 to 7 working days of our confirming them. Payments made through Razorpay are refunded to the same card, bank account or UPI account you paid with. We refund the amount you actually paid, after any discount.</p>'],
+      ['If a payment fails', '<p>If money leaves your account but your payment does not go through, or no order is confirmed, it is usually returned to you automatically by your bank or by Razorpay within 5 to 7 working days. If it is not, message us on ' + WA + ' with your order reference or a screenshot, and we will check and refund it.</p>'],
       ['Delivery fares', '<p>Porter delivery fares are paid directly to the rider and are not refunded by Southery once the order has been delivered.</p>']
     ] },
   { file: 'delivery', title: 'Delivery policy', desc: 'Where Southery delivers in Kochi, delivery charges, and pickup.',

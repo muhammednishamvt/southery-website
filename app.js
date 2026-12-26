@@ -464,9 +464,8 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     var pf = $('[data-pay-first]'), send = $('[data-send]'), on = payOn && ordersOn;
     pf.hidden = !on; if (!on) $('[data-pay-err]').hidden = true; pf.disabled = s.n === 0 || !kitchenStatus().ordering;
     pf.textContent = 'Pay ' + rupee(s.t) + ' now';
-    send.classList.toggle('btn--gold', !on); send.classList.toggle('btn--ghost', on);
-    $('[data-send-label]').textContent = on ? 'Or send on ' : 'Send order on ';
-    $('[data-fine]').textContent = on ? 'Pay online with UPI, cards or net banking, then send your order on WhatsApp. Or send it first and pay by UPI.' : 'Pay by UPI once your order is sent.';
+    send.hidden = on; // Nisham, 26 Dec 2026: online payment is the only way to pay; WhatsApp + UPI only while Razorpay is off
+    $('[data-fine]').textContent = on ? 'Pay online with UPI, a card or net banking. Then send your order to us on WhatsApp.' : 'Pay by UPI once your order is sent.';
   }
   var sentEl = $('[data-sent]'), pendEl = $('[data-pending]'), notice = $('[data-notice]');
   function renderCoupon(s, sent) {
@@ -873,7 +872,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       p.paidOnline = true; p.amount = t; p.msg = b.msg(t, pid); write('southery-pending', p);
       cart = {}; save(); setRedeemed(false); form.note.value = ''; renderControls();
       paidFirstView(p);
-    }, 'Or send your order on WhatsApp and pay by UPI.');
+    }, 'If it keeps failing, message us on WhatsApp.');
   });
   function paidFirstView(p) {
     $('[data-sent-title]').textContent = 'Payment received. Thank you.';

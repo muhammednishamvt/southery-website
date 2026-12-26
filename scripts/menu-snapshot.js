@@ -100,7 +100,7 @@ ld.map(function (o) { return '<script type="application/ld+json">' + JSON.string
 pg.intro.map(function (p) { return '<p>' + esc(fill(p)) + '</p>'; }).join('') + '</section>\n' +
 '<section id="dishes" class="dp-dishes" aria-label="' + esc(cat.name) + '">\n' + cards + '\n</section>\n' +
 '<section class="pane dp-how" aria-labelledby="how-title"><h2 id="how-title">How to order</h2><ol>' +
-'<li>Add dishes to your cart on southery.cloud.</li><li>Send the order to our kitchen on WhatsApp. It goes as one ready-written message.</li><li>Pay by UPI. We start cooking once the payment comes through.</li></ol>' +
+'<li>Add dishes to your cart on southery.cloud.</li><li>Pay online through Razorpay, with UPI, a card or net banking. We start cooking once the payment comes through.</li><li>Send the order to our kitchen on WhatsApp. It goes as one ready-written message.</li></ol>' +
 '<p>Delivery is free within 3 km of our Edappally kitchen. Further away, up to 25 km, we send it with Porter once your payment comes through, and you pay the rider.</p>' +
 '<p>Open Tuesday to Sunday, 11 am to 11 pm. Closed on Mondays. Also on Swiggy and Zomato.</p>' +
 '<a class="btn btn--ivory" href="' + order + '">' + esc(pg.cta) + '</a></section>\n' +
