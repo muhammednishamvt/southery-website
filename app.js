@@ -86,6 +86,7 @@ var HOURS = { open: 11 * 60, close: 23 * 60, lastOrder: 22 * 60 + 45, closedDay:
 // api/_lib.js in step. To retire it early or run a new one, change both (a new offer needs a new id).
 var COUPON = {
   id: 'festive-2026', name: 'Christmas and New Year coupon',
+  fine: 'Christmas and New Year coupon. Direct orders only, till 5 January 2027.',
   until: Date.UTC(2027, 0, 5, 18, 30), // the end of 5 January, Kochi time
   tiers: [{ above: 1200, pct: 10 }, { above: 3500, pct: 15 }] // lowest first; the total must be above, not equal
 };
@@ -419,12 +420,18 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
      Redeemed with a tap in the cart, no code to type. The choice is kept with the cart, and the tier follows the
      food total: it moves up at the next limit, and waits if the total drops to the first limit or below. */
   var redeemed = read('southery-coupon', {}).id === COUPON.id;
+  // A private code (typed in the cart, checked by /api/orders; the codes themselves are never in this file).
+  // While one is on, it takes the place of the season's coupon: { id: 'code', code, pct, above, until }
+  var priv = read('southery-coupon', {}); if (priv.id !== 'code' || !priv.code) priv = null;
+  function privLive() { return !!priv && (!priv.until || Date.now() < priv.until); }
+  function setPriv(p) { priv = p; redeemed = false; write('southery-coupon', p); }
   function couponLive() { return Date.now() < COUPON.until; }
-  function setRedeemed(on) { redeemed = on; write('southery-coupon', on ? { id: COUPON.id } : null); }
+  function setRedeemed(on) { redeemed = on; priv = null; write('southery-coupon', on ? { id: COUPON.id } : null); }
   // What the coupon is worth on this food total: the tier it reaches (if any), the rupees off, and the next tier up
   function couponFor(sum) {
     var tier = null, next = null;
-    if (couponLive()) COUPON.tiers.forEach(function (t) { if (sum > t.above) tier = t; else if (!next) next = t; });
+    if (privLive()) { if (sum > priv.above) tier = priv; else next = priv; }
+    else if (couponLive()) COUPON.tiers.forEach(function (t) { if (sum > t.above) tier = t; else if (!next) next = t; });
     return { tier: tier, next: next, off: tier ? Math.round(sum * tier.pct / 100) : 0 };
   }
 
@@ -434,7 +441,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     var ls = Object.keys(cart).map(function (k) { var l = cart[k]; return { k: k, d: byId[l.id], q: l.q, sel: l.sel, unit: unitPrice(l) }; });
     var n = 0, t = 0;
     ls.forEach(function (l) { n += l.q; t += l.q * l.unit; });
-    var c = couponFor(t), on = redeemed && !!c.tier;
+    var c = couponFor(t), on = (redeemed || privLive()) && !!c.tier;
     return { ls: ls, n: n, sum: t, coupon: c, off: on ? c.off : 0, pct: on ? c.tier.pct : 0, t: t - (on ? c.off : 0) };
   }
 
@@ -453,10 +460,11 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
 
   var sentEl = $('[data-sent]'), pendEl = $('[data-pending]'), notice = $('[data-notice]');
   function renderCoupon(s, sent) {
-    var box = $('[data-coupon]'), c = s.coupon, ready = c.tier && !s.off, show = couponLive() && s.n > 0 && !sent;
+    var box = $('[data-coupon]'), c = s.coupon, ready = c.tier && !s.off, own = privLive(), show = (own || couponLive()) && s.n > 0 && !sent;
     box.hidden = !show;
     $('[data-coupon-row]').hidden = $('[data-sum-row]').hidden = !show || !s.off;
     $('[data-coupon-ready]').hidden = !show || !ready;
+    $('[data-code-box]').hidden = !codesOn || own || s.n === 0 || sent;
     if (!show) return;
     var shown = c.tier || c.next, short = c.next ? rupee(c.next.above + 1 - s.sum) : '';
     box.classList.toggle('is-on', !!s.off);
@@ -464,15 +472,17 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     $('[data-coupon-title]').textContent = s.off ? 'Coupon redeemed. You save ' + rupee(s.off) + '.'
       : ready ? 'Your ' + c.tier.pct + '% off is ready.'
       : 'Add ' + short + ' more for ' + c.next.pct + '% off.';
-    $('[data-coupon-text]').textContent = !c.tier ? 'On orders above ' + rupee(c.next.above) + '.'
+    $('[data-coupon-text]').textContent = own && c.tier ? 'Your coupon code is on this order.' : !c.tier ? 'On orders above ' + rupee(c.next.above) + '.'
       : c.next ? 'Add ' + short + ' more to get ' + c.next.pct + '% off, on orders above ' + rupee(c.next.above) + '.'
       : 'This is the most the coupon gives.';
     $('[data-coupon-bar]').hidden = !c.next;
     if (c.next) $('[data-coupon-bar] i').style.transform = 'scaleX(' + Math.min(1, s.sum / c.next.above) + ')';
     var btn = $('[data-coupon-go]');
-    btn.hidden = !c.tier;
-    btn.textContent = s.off ? 'Remove coupon' : 'Redeem and save ' + rupee(c.off);
-    btn.className = 'btn btn--sm ' + (s.off ? 'btn--ghost' : 'btn--ivory');
+    btn.hidden = !c.tier && !own;
+    box.setAttribute('aria-label', own ? 'Your coupon' : COUPON.name);
+    $('[data-coupon-fine]').textContent = own ? 'Direct orders only. One coupon on each order.' : COUPON.fine;
+    btn.textContent = s.off || own ? 'Remove coupon' : 'Redeem and save ' + rupee(c.off);
+    btn.className = 'btn btn--sm ' + (s.off || own ? 'btn--ghost' : 'btn--ivory');
     $('[data-coupon-save]').textContent = 'Save ' + rupee(c.off);
     $('[data-sum]').textContent = rupee(s.sum);
     $('[data-coupon-label]').textContent = 'Coupon, ' + s.pct + '% off';
@@ -483,7 +493,33 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     var s = totals();
     $('[data-coupon-say]').textContent = s.off ? 'Coupon redeemed. You save ' + rupee(s.off) + '. You pay ' + rupee(s.t) + '.' : 'Coupon removed. You pay ' + rupee(s.t) + '.';
   }
-  $('[data-coupon-go]').addEventListener('click', function () { tapCoupon(!totals().off); });
+  $('[data-coupon-go]').addEventListener('click', function () { tapCoupon(!totals().off && !privLive()); });
+
+  /* Coupon code box: shown only while the server has a live code (`codes` in GET /api/orders) */
+  var codesOn = false, codeForm = $('[data-code-form]'), codeErr = $('[data-code-error]');
+  function checkCode(code) {
+    return fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ check: code }) })
+      .then(function (r) { if (r.status === 429) throw 'busy'; if (!r.ok) throw 'net'; return r.json(); });
+  }
+  function codeProblem(text) { codeErr.textContent = text; codeErr.hidden = !text; codeForm.code.setAttribute('aria-invalid', text ? 'true' : 'false'); if (text) setTimeout(function () { codeErr.scrollIntoView({ block: 'nearest' }); }, 0); }
+  $('[data-code-open]').addEventListener('click', function () { this.hidden = true; this.setAttribute('aria-expanded', 'true'); codeForm.hidden = false; codeForm.code.focus(); });
+  codeForm.code.addEventListener('input', function () { codeProblem(''); });
+  codeForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var code = codeForm.code.value.replace(/\s/g, '').toUpperCase(), btn = $('button', codeForm);
+    if (!code) { codeProblem('Type your coupon code.'); codeForm.code.focus(); return; }
+    btn.disabled = true;
+    checkCode(code).then(function (j) {
+      if (!j.ok) { codeProblem('That code isn’t valid. Check it and try again.'); codeForm.code.focus(); return; }
+      setPriv({ id: 'code', code: code, pct: j.pct, above: j.above, until: j.until });
+      codeForm.reset(); renderCart();
+      var s = totals();
+      $('[data-coupon-say]').textContent = s.off ? 'Coupon redeemed. You save ' + rupee(s.off) + '. You pay ' + rupee(s.t) + '.' : $('[data-coupon-title]').textContent;
+      $('[data-coupon-go]').focus();
+    }, function (x) {
+      codeProblem(x === 'busy' ? 'Too many tries. Please wait an hour and try again.' : 'We couldn’t check the code. Check your connection and try again.');
+    }).then(function () { btn.disabled = false; });
+  });
   // The same tap from the footer, for anyone who has scrolled past the coupon to their details
   $('[data-coupon-quick]').addEventListener('click', function () { tapCoupon(true); $('[data-send]').focus({ preventScroll: true }); });
 
@@ -597,7 +633,14 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   function loadDesk() {
     if (!window.fetch) return;
     fetch('/api/orders').then(function (r) { return r.json(); }).then(function (j) {
-      ordersOn = !!j.on; stockOff = j.off || {};
+      ordersOn = !!j.on; stockOff = j.off || {}; codesOn = !!j.codes;
+      if (priv) { // a code kept from earlier: still good?
+        var kept = priv.code;
+        checkCode(kept).then(function (c) {
+          if (!priv || priv.code !== kept) return;
+          setPriv(c.ok ? { id: 'code', code: kept, pct: c.pct, above: c.above, until: c.until } : null); renderCart();
+        }, function () {});
+      }
       if (storeOff !== !!j.closed) { storeOff = !!j.closed; paintOpen(); }
       var gone = [];
       Object.keys(cart).forEach(function (k) { if (stockOff[cart[k].id]) { gone.push(byId[cart[k].id].name); delete cart[k]; } });
@@ -670,7 +713,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       var o = describe(l); if (o) msg.push('    ' + o);
     });
     msg.push('');
-    if (s.off) msg.push('Dishes: ' + rupee(s.sum), COUPON.name + ' (' + s.pct + '% off): −' + rupee(s.off));
+    if (s.off) msg.push('Dishes: ' + rupee(s.sum), (privLive() ? 'Coupon' : COUPON.name) + ' (' + s.pct + '% off): −' + rupee(s.off));
     msg.push((free ? 'Total: ' : 'Food total: ') + rupee(s.t));
     msg.push('Delivery: ' + (free ? 'Free (within 3 km)' : where.zone === 'porter' ? 'Porter. I’ll pay the fare to the rider' : 'Not sure of the distance (Porter beyond 3 km, fare paid to the rider)'));
     msg.push('Payment: UPI', '');
@@ -680,7 +723,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     if (track) msg.push('', 'Track this order: ' + track);
     // Save to the order desk first, then open WhatsApp: on phones the switch to WhatsApp can freeze this page
     var order = { code: code, token: token, name: name, phone: phone, address: addr, note: note, zone: where.zone,
-      km: where.km, lat: where.lat, lng: where.lng, total: s.t, coupon: s.off ? { id: COUPON.id, pct: s.pct, off: s.off } : null,
+      km: where.km, lat: where.lat, lng: where.lng, total: s.t, coupon: s.off ? { id: privLive() ? 'code' : COUPON.id, code: privLive() ? priv.code : undefined, pct: s.pct, off: s.off } : null,
       items: s.ls.map(function (l) { return { q: l.q, name: l.d.name, opts: describe(l), amount: l.q * l.unit }; }) };
     api(order);
     window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg.join('\n')), '_blank', 'noopener');

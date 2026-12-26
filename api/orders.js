@@ -3,6 +3,7 @@
 //                                       (off: dishes the team switched off on the Order Desk;
 //                                        closed: time the store was switched off on the desk, or null while it's on)
 //   GET  /api/orders?o=CODE&t=TOKEN  -> the order's status, for the tracking page
+//   POST /api/orders  { check: 'CODE' } -> is this coupon code good? { ok, pct, above, until }
 //   POST /api/orders  { order }      -> save a new order (when "Send order on WhatsApp" is tapped)
 //   POST /api/orders  { answer: true|false, code, token } -> the customer's "Did you send it?" answer
 //   POST /api/orders  { claim: 'paid', code, token }      -> customer tapped "I've paid. Send the screenshot"
@@ -23,7 +24,7 @@ module.exports = async function (req, res) {
       var q = L.query(req);
       if (!q.o) {
         var st = await L.redis([['GET', L.STOCK], ['GET', L.STORE]]);
-        return L.send(res, 200, { on: true, off: st[0] ? JSON.parse(st[0]) : {}, closed: st[1] ? Number(st[1]) : null });
+        return L.send(res, 200, { on: true, off: st[0] ? JSON.parse(st[0]) : {}, closed: st[1] ? Number(st[1]) : null, codes: !!L.privateCode(Date.now()) });
       }
       if (!CODE.test(q.o) || !TOK.test(q.t || '')) return L.send(res, 404, { error: 'not found' });
       var raw = await L.redis(['GET', L.key(q.o)]);
@@ -34,6 +35,16 @@ module.exports = async function (req, res) {
 
     if (req.method !== 'POST') return L.send(res, 405, { error: 'method' });
     var b = await L.body(req);
+
+    // A coupon code typed in the cart. Wrong tries are counted per visitor, so codes can't be guessed at speed.
+    if (typeof b.check === 'string') {
+      var tries = 'codefail:' + L.ip(req);
+      if (Number(await L.redis(['GET', tries])) >= 20) return L.send(res, 429, { error: 'slow down' });
+      var good = L.checkCode(L.str(b.check, 30), Date.now());
+      if (good) return L.send(res, 200, { ok: true, pct: good.pct, above: good.above, until: good.until });
+      await L.redis([['INCR', tries], ['EXPIRE', tries, 3600]]);
+      return L.send(res, 200, { ok: false });
+    }
 
     // The "Did you send your order on WhatsApp?" answer
     if (typeof b.answer === 'boolean') {
