@@ -516,7 +516,12 @@ section[id] { scroll-margin-top: 24px; }
 .btn--wa:active:not(:disabled) { background: var(--wa-green); color: var(--ivory); border-color: rgba(253,247,227,0.35); }
 @media (hover: hover) { .btn--wa:hover:not(:disabled) { background: var(--wa-green); color: var(--ivory); border-color: rgba(253,247,227,0.35); } }
 /* Phones and tablets have no hover: once the cart has items, the send button is simply green */
-@media (hover: none) { .btn--wa:not(:disabled) { background: var(--wa-green); color: var(--ivory); border-color: rgba(253,247,227,0.35); } }
+/* Pay first: "Pay ₹X now" is the cart's gold action; WhatsApp + UPI is the outlined backup below it */
+.drawer__pay-err { margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--chilli); color: var(--ivory); font-size: 14px; line-height: 1.45; }
+[data-pay-first] + .drawer__pay-err + .btn--wa, [data-pay-first]:not([hidden]) ~ .btn--wa { margin-top: 10px; }
+.sent .pay .pay__done { color: var(--ivory-soft); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+@media (hover: none) { .btn--wa.btn--ghost:not(:disabled) { background: transparent; color: var(--ivory); border-color: var(--ivory-faint); } }
+@media (hover: none) { .btn--wa:not(.btn--ghost):not(:disabled) { background: var(--wa-green); color: var(--ivory); border-color: rgba(253,247,227,0.35); } }
 
 /* Swiggy / Zomato rating chips beside the app names (update the numbers by hand from the apps) */
 .visit__ways a:has(.rating-chip) .visit__name { flex: 0 0 auto; }
@@ -557,6 +562,12 @@ html.greet:not(.greet-done) .hero__leaves, html.greet:not(.greet-done) .hero__pa
 
 /* "I've paid. Send the screenshot" on the payment step */
 .pay__proof { width: 100%; display: grid; gap: 8px; }
+/* Online payment by Razorpay: the gold action, with direct UPI below as the backup */
+.pay__online { width: 100%; display: grid; gap: 8px; }
+.sent .pay__online p { color: var(--ivory-soft); text-align: center; }
+.sent .pay__online .pay__err { color: var(--ivory); background: var(--chilli); border-radius: 12px; padding: 10px 14px; text-align: left; }
+.sent .pay .pay__or { width: 100%; display: flex; align-items: center; gap: 12px; color: var(--ivory-soft); font-size: 13px; }
+.pay__or::before, .pay__or::after { content: ""; flex: 1; height: 1px; background: var(--ivory-faint); }
 .sent .pay__proof p { color: var(--ivory-soft); text-align: center; }
 
 /* Plain menu written into the page for search engines and no-JavaScript visitors (scripts/menu-snapshot.js).
