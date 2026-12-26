@@ -629,12 +629,14 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   // Orders are also saved to our order desk (southery.cloud/kitchen) once storage is set up on Vercel.
   // Until then this stays false and checkout works exactly as before (WhatsApp only).
   var ordersOn = false;
+  var payOn = false; // online payment by Razorpay is set up (from /api/orders)
   // One call tells us whether the order desk is on and which dishes the team has switched off (out of stock).
   // It runs on load and again whenever the cart is opened, so a dish that sold out meanwhile drops out.
   function loadDesk() {
     if (!window.fetch) return;
     fetch('/api/orders').then(function (r) { return r.json(); }).then(function (j) {
       ordersOn = !!j.on; stockOff = j.off || {}; codesOn = !!j.codes;
+      if (payOn !== !!j.pay) { payOn = !!j.pay; var pp = read('southery-pending', null); if (pp && pp.sent && !sentEl.hidden) showPaid(pp.code, pp.free, pp.token); }
       if (priv) { // a code kept from earlier: still good?
         var kept = priv.code;
         checkCode(kept).then(function (c) {
@@ -743,10 +745,17 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     // and the customer pays the delivery fare to the rider (UPI on delivery).
     var link = upiLink(t, code);
     $('[data-sent-title]').textContent = 'Your order is in. Now pay ' + rupee(t) + '.';
+    var by = payOn && tokenOf(read('southery-pending', null)) ? '' : ' by UPI';
     $('[data-sent-text]').textContent = free
-      ? 'Press send in WhatsApp, then pay by UPI. We start cooking once it comes through.'
-      : 'Press send in WhatsApp, then pay for your food by UPI. We start cooking and book Porter once it comes through. Pay the delivery fare to the rider.';
-    pay.innerHTML = '<a class="btn btn--gold btn--block pay__app" href="' + link + '">Pay ' + rupee(t) + ' with a UPI app</a>' +
+      ? 'Press send in WhatsApp, then pay' + by + '. We start cooking once it comes through.'
+      : 'Press send in WhatsApp, then pay for your food' + by + '. We start cooking and book Porter once it comes through. Pay the delivery fare to the rider.';
+    var pend = read('southery-pending', null) || {}, online = payOn && tokenOf(pend) && pend.code === code;
+    if (pend.paidOnline && pend.code === code) { paidOnlineView(t, code, token); return; }
+    // With Razorpay on, its button is the one gold action and direct UPI stays below as the backup
+    pay.innerHTML = (online ? '<div class="pay__online"><button type="button" class="btn btn--gold btn--block" data-rzp data-code="' + code + '">Pay ' + rupee(t) + ' now</button>' +
+      '<p>UPI, cards or net banking, through Razorpay. We see your payment straight away.</p><p class="pay__err" data-rzp-err role="alert" hidden></p></div>' +
+      '<p class="pay__or">Or pay by UPI directly</p>' : '') +
+      '<a class="btn ' + (online ? 'btn--ghost' : 'btn--gold') + ' btn--block pay__app" href="' + link + '">Pay ' + rupee(t) + ' with a UPI app</a>' +
       '<div class="pay__qr"><div class="pay__code" data-qr>' + qrSvg(link) + '</div><p>Or scan with GPay, PhonePe, Paytm or any UPI app.</p></div>';
     loadQR(function () { var q = $('[data-qr]'); if (q && !q.firstChild) q.innerHTML = qrSvg(link); });
     pay.insertAdjacentHTML('beforeend', '<p class="pay__id">UPI ID <b>' + UPI.id + '</b> <button type="button" class="btn btn--ghost btn--xs" data-copy-upi>Copy</button></p><p class="pay__ref">Order reference ' + code + '</p>');
@@ -755,6 +764,68 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       '<p data-proof-note' + (claimed ? '' : ' hidden') + '>Thank you. Attach your payment screenshot in WhatsApp and send it. We’ll confirm once the payment reaches us.</p></div>');
     if (token) pay.insertAdjacentHTML('beforeend', '<a class="btn btn--ghost btn--block pay__track" href="' + trackUrl({ code: code, token: token }) + '" target="_blank" rel="noopener">Follow your order</a>');
     pendEl.hidden = true; sentEl.hidden = false; renderCart(); $('.drawer__body').scrollTop = 0; $('[data-sent-title]').focus({ preventScroll: true });
+  }
+
+  // Paid through Razorpay: the payment step becomes a thank-you
+  function paidOnlineView(t, code, token) {
+    $('[data-sent-title]').textContent = 'Payment received. Thank you.';
+    $('[data-sent-text]').textContent = 'We have your ' + rupee(t) + ' and start cooking now.' +
+      ((read('southery-pending', null) || {}).free ? '' : ' Beyond 3 km we book Porter now. Pay the delivery fare to the rider.');
+    $('[data-pay]').innerHTML = '<p class="pay__ref">Order reference ' + code + '</p>' +
+      (token ? '<a class="btn btn--ghost btn--block pay__track" href="' + trackUrl({ code: code, token: token }) + '" target="_blank" rel="noopener">Follow your order</a>' : '');
+    pendEl.hidden = true; sentEl.hidden = false; renderCart(); $('.drawer__body').scrollTop = 0; $('[data-sent-title]').focus({ preventScroll: true });
+  }
+
+  // Razorpay Standard Checkout. Its script loads only when the customer taps Pay. The amount comes from the
+  // order saved on our server (api/pay.js), never from this page, and the server checks Razorpay's signature.
+  var rzpWait = null;
+  function loadRzp(cb, fail) {
+    if (window.Razorpay) return cb();
+    if (!rzpWait) {
+      rzpWait = [];
+      var sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js'; sc.async = true;
+      sc.onload = function () { var w = rzpWait; rzpWait = null; w.forEach(function (f) { f[0](); }); };
+      sc.onerror = function () { var w = rzpWait; rzpWait = null; sc.remove(); w.forEach(function (f) { f[1](); }); };
+      document.head.appendChild(sc);
+    }
+    rzpWait.push([cb, fail]);
+  }
+  function postPay(data) {
+    return fetch('/api/pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
+  }
+  function payOnline(btn) {
+    var p = read('southery-pending', null), err = $('[data-rzp-err]'), label = btn.textContent;
+    if (!p || !tokenOf(p)) return;
+    var say = function (text) { err.textContent = text; err.hidden = false; btn.disabled = false; btn.textContent = label; };
+    err.hidden = true; btn.disabled = true; btn.textContent = 'Opening Razorpay…';
+    resave(p).then(function () { return postPay({ code: p.code, token: tokenOf(p) }); }).then(function (o) {
+      if (o.error === 'paid') { p.paidOnline = true; write('southery-pending', p); return showPaid(p.code, p.free, p.token); }
+      if (!o.order_id) return say(o.error === 'upi only' ? 'This order can’t be paid online. Please pay by UPI below.' : 'We couldn’t start the payment. Please try again, or pay by UPI below.');
+      loadRzp(function () {
+        var rzp = new window.Razorpay({
+          key: o.key, order_id: o.order_id, amount: o.amount, currency: o.currency,
+          name: 'Southery', description: 'Order ' + p.code, image: location.origin + '/assets/icons/app-icon-192.png',
+          prefill: { name: o.name || '', contact: (o.phone || '').replace(/[^\d+]/g, '') },
+          notes: { code: p.code }, theme: { color: '#132721' },
+          handler: function (r) {
+            btn.textContent = 'Checking the payment…';
+            postPay({ verify: true, code: p.code, token: tokenOf(p), razorpay_order_id: r.razorpay_order_id,
+              razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature }).then(function (v) {
+              if (!v.ok) return say('We couldn’t confirm that payment. If money left your account, message us on WhatsApp with order ' + p.code + '.');
+              p.paidOnline = true; write('southery-pending', p);
+              paidOnlineView(Number(o.amount) / 100, p.code, p.token);
+            }, function () { say('We couldn’t reach our server to confirm the payment. If money left your account, message us on WhatsApp with order ' + p.code + '.'); });
+          },
+          modal: { ondismiss: function () { say('Payment cancelled. You can try again, or pay by UPI below.'); } }
+        });
+        rzp.on('payment.failed', function (r) {
+          var why = r && r.error && r.error.description;
+          err.textContent = 'The payment didn’t go through' + (why ? ': ' + why : '') + '. You can try again, or pay by UPI below.'; err.hidden = false;
+        });
+        rzp.open();
+      }, function () { say('Razorpay didn’t load. Check your connection, or pay by UPI below.'); });
+    }, function () { say('We couldn’t start the payment. Please try again, or pay by UPI below.'); });
   }
 
   $('[data-pending-yes]').addEventListener('click', function () {
@@ -782,6 +853,8 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   sentEl.addEventListener('click', function (e) {
     // "I've paid. Send the screenshot": open our WhatsApp chat ready for the screenshot,
     // and tell the order desk the customer says they've paid
+    var rb = e.target.closest('[data-rzp]');
+    if (rb) { if (!rb.disabled) payOnline(rb); return; }
     var pp = e.target.closest('[data-paid-proof]');
     if (pp) {
       var code = pp.dataset.code, amt = pp.dataset.amount;

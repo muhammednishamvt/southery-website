@@ -39,9 +39,9 @@ terms.html, privacy.html, refunds.html, delivery.html, contact.html
 kitchen.html      /kitchen: the order desk for the team (PIN-locked, not indexed)
 meta-ads.html     /MetaAds: how the Meta ads are doing, for the team (PIN-locked, not indexed)
 track.html        /track?o=CODE&t=TOKEN: the customer's order tracking page (not indexed)
-api/              order API (see Stack) and ads.js, the figures behind /MetaAds
+api/              order API (see Stack), pay.js (Razorpay) and ads.js, the figures behind /MetaAds
 styles.css        all styles; design tokens on :root
-app.js            menu data, tabs, cart, options sheet, delivery check, WhatsApp checkout, UPI payment
+app.js            menu data, tabs, cart, options sheet, delivery check, WhatsApp checkout, Razorpay and UPI payment
 vendor/qrcode.js  QR generator, loaded only when the cart opens or the payment step shows (not on every visit)
 scripts/          menu-snapshot.js (run after menu changes) and llms-head.md
 llms.txt          generated summary and menu for AI assistants
@@ -190,13 +190,26 @@ Pickup, how it came, dishes with suggestions and prices from `menu.json`, note, 
 token, starts as New, and its card says "Added on the desk". Its card also offers "Send order details on WhatsApp": a prefilled message to the customer ("Hi <first name>, thank you for choosing Southery. Here is your order."), in the same layout as a website order (order code, dishes, total, delivery, UPI payment line, name, phone, address, note, "Track this order" link); the time it was sent is shown (`detailsAt`, `POST /api/kitchen {codes, details: true}`). The UPI id is repeated in `kitchen.html` (`UPI_ID`); keep it in step with `UPI` in `app.js`. "Payment" in the add form can be a **Giveaway**, approved by Nisham or Vishnu (`giveaway` on the order; only those two names are accepted): the card shows "Giveaway · <name>" in place of the Paid toggle, it never sits under Not paid, the message says "Delivery: Free (Giveaway)" and "Payment: Give Away (<name>)", and giveaways are left out of the day totals on the desk and out of "Spent" in the Excel Customers sheet (the Orders sheet shows "Giveaway (<name>)" under Paid). "Export to Excel" downloads one month (this month or the two
 before, India time) as `southery-orders-YYYY-MM.xlsx`, built in the browser with no library: Orders, Dishes and Customers
 sheets (customers grouped by phone, with orders, delivered, spent, first and last order). It holds personal details: keep it private.
-Payment proof: the payment step has "I’ve paid. Send the screenshot", which opens our WhatsApp chat with a ready message
+Payment proof (direct UPI): the payment step has "I’ve paid. Send the screenshot", which opens our WhatsApp chat with a ready message
 (the customer attaches the screenshot there) and marks the order `payClaim` on the desk, which rings the bell, then says out loud (once, browser voice, Indian English
 where the device has it, only with Sound on) "<total> rupees received from <name>. Please check the UPI app.", and lists it under
 "Check payment". The real "money landed" announcement comes from the UPI speaker on the account; a payment gateway
 (Razorpay or Cashfree) is planned later, which would let the desk confirm payments by itself. A screenshot is not proof on its own: the team checks the amount in the UPI app before marking Paid.
 The button is pressed once: afterwards it gives way to a thank-you note (no "send again"). Once Paid, the card offers "Send payment confirmation on WhatsApp" (prefilled message with the tracking link to the
 customer's number); the time it was sent is shown, and `/track` says "Payment received".
+
+**Online payment (Razorpay Standard Checkout)** — Nisham's choice of gateway; account approved 26 Dec 2026. `api/pay.js`, no SDK (REST with
+Basic auth), keys only in Vercel env vars: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` for the webhook.
+**This repo is public: never write a key here, in a commit or in a PR.** Without the keys `GET /api/orders` says `pay: false` and the
+payment step is exactly as before (UPI only). With them, the payment step's gold action is "Pay ₹X now" (UPI, cards, net banking through
+Razorpay), and direct UPI (app link, QR, "I've paid. Send the screenshot") stays below as the backup. Razorpay's `checkout.js` loads only
+when Pay is tapped. The amount comes from the saved order on the server, never the page: each dish line must be at least its `menu.json`
+price × quantity (options only add), the coupon must add up, and the total must match, otherwise "This order can't be paid online"
+and the customer pays by UPI. One Razorpay order per amount (`rzp` on the order), reused on a second tap. On success the server checks
+the signature (HMAC-SHA256 of `order_id|payment_id` with the secret) and marks the order Paid (`payment: {via: 'razorpay', id, …}`); the
+webhook (`payment.captured` / `order.paid`, URL `https://southery.cloud/api/pay`) does the same if the customer closes the page first.
+The desk card says "Paid online through Razorpay" with the payment id, the desk says it out loud once, `/track` says "Paid online",
+and the Excel export's Paid column shows the payment id. Porter fares stay outside Razorpay, paid to the rider.
 
 Google reviews: the review link (`https://g.page/r/CR9RprPaHJTSEBM/review`, from the Business Profile's "Ask for reviews") is
 in `kitchen.html` (`REVIEW`) and `track.html`. Once an order is Delivered, `/track` shows "Review us on Google", and its desk card

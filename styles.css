@@ -557,6 +557,12 @@ html.greet:not(.greet-done) .hero__leaves, html.greet:not(.greet-done) .hero__pa
 
 /* "I've paid. Send the screenshot" on the payment step */
 .pay__proof { width: 100%; display: grid; gap: 8px; }
+/* Online payment by Razorpay: the gold action, with direct UPI below as the backup */
+.pay__online { width: 100%; display: grid; gap: 8px; }
+.sent .pay__online p { color: var(--ivory-soft); text-align: center; }
+.sent .pay__online .pay__err { color: var(--ivory); background: var(--chilli); border-radius: 12px; padding: 10px 14px; text-align: left; }
+.sent .pay .pay__or { width: 100%; display: flex; align-items: center; gap: 12px; color: var(--ivory-soft); font-size: 13px; }
+.pay__or::before, .pay__or::after { content: ""; flex: 1; height: 1px; background: var(--ivory-faint); }
 .sent .pay__proof p { color: var(--ivory-soft); text-align: center; }
 
 /* Plain menu written into the page for search engines and no-JavaScript visitors (scripts/menu-snapshot.js).
