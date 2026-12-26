@@ -96,7 +96,7 @@ the UPI amount, the Order Desk card, `/track` and the Excel export (Coupon off).
 whole rupees. The server works the discount out again from the dish amounts. The fine print on the ticket is `COUPON.fine`: change its date with `until`.
 **Private coupon code** (Nisham's ask, 26 Dec 2026, for a friends' group): "Have a coupon code?" under the ticket. The code, percentage, minimum and last day
 live only in the Vercel env var `COUPON_CODE` (format in `api/_lib.js`; redeploy after changing it). **This repo is public: never write the code here, in a commit or in a PR.**
-The server checks it (20 wrong tries an hour per visitor) and the box hides when there is no live code. It replaces the season's coupon, never adds to it.
+The server checks it (20 wrong tries an hour per visitor) and the box hides when there is no live code. It replaces the season's coupon, never adds to it. Below the code's own minimum, the season's offer applies.
 Orders say "Coupon, X% off", without the code.
 
 **Policy pages** — Terms, Privacy, Refund and cancellation, Delivery and Contact, written for the payment gateway (Razorpay)

@@ -430,8 +430,9 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   // What the coupon is worth on this food total: the tier it reaches (if any), the rupees off, and the next tier up
   function couponFor(sum) {
     var tier = null, next = null;
-    if (privLive()) { if (sum > priv.above) tier = priv; else next = priv; }
-    else if (couponLive()) COUPON.tiers.forEach(function (t) { if (sum > t.above) tier = t; else if (!next) next = t; });
+    if (couponLive()) COUPON.tiers.forEach(function (t) { if (sum > t.above) tier = t; else if (!next) next = t; });
+    // A private code wins once the total is above its own minimum; until then the season's offer still counts
+    if (privLive()) { if (sum > priv.above) { tier = priv; next = null; } else next = priv; }
     return { tier: tier, next: next, off: tier ? Math.round(sum * tier.pct / 100) : 0 };
   }
 
@@ -472,7 +473,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     $('[data-coupon-title]').textContent = s.off ? 'Coupon redeemed. You save ' + rupee(s.off) + '.'
       : ready ? 'Your ' + c.tier.pct + '% off is ready.'
       : 'Add ' + short + ' more for ' + c.next.pct + '% off.';
-    $('[data-coupon-text]').textContent = own && c.tier ? 'Your coupon code is on this order.' : !c.tier ? 'On orders above ' + rupee(c.next.above) + '.'
+    $('[data-coupon-text]').textContent = own && c.tier === priv ? 'Your coupon code is on this order.' : !c.tier ? 'On orders above ' + rupee(c.next.above) + '.'
       : c.next ? 'Add ' + short + ' more to get ' + c.next.pct + '% off, on orders above ' + rupee(c.next.above) + '.'
       : 'This is the most the coupon gives.';
     $('[data-coupon-bar]').hidden = !c.next;
@@ -713,7 +714,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       var o = describe(l); if (o) msg.push('    ' + o);
     });
     msg.push('');
-    if (s.off) msg.push('Dishes: ' + rupee(s.sum), (privLive() ? 'Coupon' : COUPON.name) + ' (' + s.pct + '% off): −' + rupee(s.off));
+    if (s.off) msg.push('Dishes: ' + rupee(s.sum), (s.coupon.tier === priv ? 'Coupon' : COUPON.name) + ' (' + s.pct + '% off): −' + rupee(s.off));
     msg.push((free ? 'Total: ' : 'Food total: ') + rupee(s.t));
     msg.push('Delivery: ' + (free ? 'Free (within 3 km)' : where.zone === 'porter' ? 'Porter. I’ll pay the fare to the rider' : 'Not sure of the distance (Porter beyond 3 km, fare paid to the rider)'));
     msg.push('Payment: UPI', '');
@@ -723,7 +724,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     if (track) msg.push('', 'Track this order: ' + track);
     // Save to the order desk first, then open WhatsApp: on phones the switch to WhatsApp can freeze this page
     var order = { code: code, token: token, name: name, phone: phone, address: addr, note: note, zone: where.zone,
-      km: where.km, lat: where.lat, lng: where.lng, total: s.t, coupon: s.off ? { id: privLive() ? 'code' : COUPON.id, code: privLive() ? priv.code : undefined, pct: s.pct, off: s.off } : null,
+      km: where.km, lat: where.lat, lng: where.lng, total: s.t, coupon: s.off ? { id: s.coupon.tier === priv ? 'code' : COUPON.id, code: s.coupon.tier === priv ? priv.code : undefined, pct: s.pct, off: s.off } : null,
       items: s.ls.map(function (l) { return { q: l.q, name: l.d.name, opts: describe(l), amount: l.q * l.unit }; }) };
     api(order);
     window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg.join('\n')), '_blank', 'noopener');
