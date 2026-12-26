@@ -12,7 +12,7 @@ var CODE = /^SO-\d{4}-[A-Z0-9]{4,6}$/, TOK = /^[a-z0-9]{16,40}$/;
 
 function publicView(o) {
   return { code: o.code, at: o.at, status: o.status, paid: o.paid, payClaim: o.payClaim || null, sent: o.sent, zone: o.zone,
-    items: o.items, total: o.total, log: o.log };
+    items: o.items, coupon: o.coupon || null, total: o.total, log: o.log };
 }
 
 module.exports = async function (req, res) {
@@ -77,6 +77,7 @@ module.exports = async function (req, res) {
       items: items, total: L.num(b.total), sent: null, status: 'new', paid: false,
       log: [{ s: 'new', at: now }]
     };
+    if (b.coupon) { var cp = L.coupon(b.coupon, items, now); order.coupon = cp.coupon; order.total = cp.total; }
     var ok = await L.redis(['SET', L.key(code), JSON.stringify(order), 'NX', 'EX', L.KEEP]);
     if (ok !== 'OK') return L.send(res, 200, { ok: true, exists: true }); // the safety-net resend of an order already saved
     await L.redis([['ZADD', 'orders', now, code], ['ZREMRANGEBYSCORE', 'orders', '-inf', now - L.KEEP * 1000], ['INCR', L.REV]]);

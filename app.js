@@ -81,6 +81,15 @@ var MAX_KM = 25; // the furthest we deliver (straight-line distance from the kit
 // FAQ and JSON-LD) and scripts/llms-head.md: keep them in step.
 var HOURS = { open: 11 * 60, close: 23 * 60, lastOrder: 22 * 60 + 45, closedDay: 1 }; // lastOrder: no new orders after 10:45 pm
 
+// Season's coupon (Nisham's terms, 26 Dec 2026). One tier applies at a time: the highest the food total is above.
+// Direct orders only. It disappears by itself after `until`. The server checks the same rule: keep COUPON in
+// api/_lib.js in step. To retire it early or run a new one, change both (a new offer needs a new id).
+var COUPON = {
+  id: 'festive-2026', name: 'Christmas and New Year coupon',
+  until: Date.UTC(2027, 0, 5, 18, 30), // the end of 5 January, Kochi time
+  tiers: [{ above: 1200, pct: 10 }, { above: 3500, pct: 15 }] // lowest first; the total must be above, not equal
+};
+
 /* Customisation, matching Swiggy / Zomato.
    one: pick exactly one (first choice is selected by default).
    many: optional extras; max = how many of each a customer can add. */
@@ -406,12 +415,27 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     where = { zone: e.target.value }; write('southery-where', where); renderWhere(); renderCart();
   });
 
+  /* ---------- Coupon ----------
+     Redeemed with a tap in the cart, no code to type. The choice is kept with the cart, and the tier follows the
+     food total: it moves up at the next limit, and waits if the total drops to the first limit or below. */
+  var redeemed = read('southery-coupon', {}).id === COUPON.id;
+  function couponLive() { return Date.now() < COUPON.until; }
+  function setRedeemed(on) { redeemed = on; write('southery-coupon', on ? { id: COUPON.id } : null); }
+  // What the coupon is worth on this food total: the tier it reaches (if any), the rupees off, and the next tier up
+  function couponFor(sum) {
+    var tier = null, next = null;
+    if (couponLive()) COUPON.tiers.forEach(function (t) { if (sum > t.above) tier = t; else if (!next) next = t; });
+    return { tier: tier, next: next, off: tier ? Math.round(sum * tier.pct / 100) : 0 };
+  }
+
   /* ---------- Cart drawer ---------- */
+  // sum: the dishes; off: the coupon, once redeemed; t: what the customer pays for the food
   function totals() {
     var ls = Object.keys(cart).map(function (k) { var l = cart[k]; return { k: k, d: byId[l.id], q: l.q, sel: l.sel, unit: unitPrice(l) }; });
     var n = 0, t = 0;
     ls.forEach(function (l) { n += l.q; t += l.q * l.unit; });
-    return { ls: ls, n: n, t: t };
+    var c = couponFor(t), on = redeemed && !!c.tier;
+    return { ls: ls, n: n, sum: t, coupon: c, off: on ? c.off : 0, pct: on ? c.tier.pct : 0, t: t - (on ? c.off : 0) };
   }
 
   // Is the kitchen open right now (India time)? Orders can only be sent while it is.
@@ -428,6 +452,41 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   }
 
   var sentEl = $('[data-sent]'), pendEl = $('[data-pending]'), notice = $('[data-notice]');
+  function renderCoupon(s, sent) {
+    var box = $('[data-coupon]'), c = s.coupon, ready = c.tier && !s.off, show = couponLive() && s.n > 0 && !sent;
+    box.hidden = !show;
+    $('[data-coupon-row]').hidden = $('[data-sum-row]').hidden = !show || !s.off;
+    $('[data-coupon-ready]').hidden = !show || !ready;
+    if (!show) return;
+    var shown = c.tier || c.next, short = c.next ? rupee(c.next.above + 1 - s.sum) : '';
+    box.classList.toggle('is-on', !!s.off);
+    $('[data-coupon-pct]').textContent = shown.pct + '%';
+    $('[data-coupon-title]').textContent = s.off ? 'Coupon redeemed. You save ' + rupee(s.off) + '.'
+      : ready ? 'Your ' + c.tier.pct + '% off is ready.'
+      : 'Add ' + short + ' more for ' + c.next.pct + '% off.';
+    $('[data-coupon-text]').textContent = !c.tier ? 'On orders above ' + rupee(c.next.above) + '.'
+      : c.next ? 'Add ' + short + ' more to get ' + c.next.pct + '% off, on orders above ' + rupee(c.next.above) + '.'
+      : 'This is the most the coupon gives.';
+    $('[data-coupon-bar]').hidden = !c.next;
+    if (c.next) $('[data-coupon-bar] i').style.transform = 'scaleX(' + Math.min(1, s.sum / c.next.above) + ')';
+    var btn = $('[data-coupon-go]');
+    btn.hidden = !c.tier;
+    btn.textContent = s.off ? 'Remove coupon' : 'Redeem and save ' + rupee(c.off);
+    btn.className = 'btn btn--sm ' + (s.off ? 'btn--ghost' : 'btn--ivory');
+    $('[data-coupon-save]').textContent = 'Save ' + rupee(c.off);
+    $('[data-sum]').textContent = rupee(s.sum);
+    $('[data-coupon-label]').textContent = 'Coupon, ' + s.pct + '% off';
+    $('[data-coupon-off]').textContent = '−' + rupee(s.off);
+  }
+  function tapCoupon(on) {
+    setRedeemed(on); renderCart();
+    var s = totals();
+    $('[data-coupon-say]').textContent = s.off ? 'Coupon redeemed. You save ' + rupee(s.off) + '. You pay ' + rupee(s.t) + '.' : 'Coupon removed. You pay ' + rupee(s.t) + '.';
+  }
+  $('[data-coupon-go]').addEventListener('click', function () { tapCoupon(!totals().off); });
+  // The same tap from the footer, for anyone who has scrolled past the coupon to their details
+  $('[data-coupon-quick]').addEventListener('click', function () { tapCoupon(true); $('[data-send]').focus({ preventScroll: true }); });
+
   function renderCart() {
     var s = totals(), sent = !sentEl.hidden || !pendEl.hidden;
     if (s.n === 0) notice.hidden = true;
@@ -441,6 +500,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     $('.drawer__foot').hidden = sent;
     $('[data-send]').disabled = s.n === 0 || !kitchenStatus().ordering;
     $('[data-lines]').hidden = sent;
+    renderCoupon(s, sent);
     $('[data-total-label]').textContent = where.zone === 'free' ? 'Total' : 'Food total';
     $('[data-lines]').innerHTML = s.ls.map(function (l) {
       var src = l.d.cat === 'rice' || l.d.cat === 'drinks' ? null : photoSrc(l.d);
@@ -609,7 +669,9 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       msg.push(l.q + ' × ' + l.d.name + ' — ' + rupee(l.q * l.unit));
       var o = describe(l); if (o) msg.push('    ' + o);
     });
-    msg.push('', (free ? 'Total: ' : 'Food total: ') + rupee(s.t));
+    msg.push('');
+    if (s.off) msg.push('Dishes: ' + rupee(s.sum), COUPON.name + ' (' + s.pct + '% off): −' + rupee(s.off));
+    msg.push((free ? 'Total: ' : 'Food total: ') + rupee(s.t));
     msg.push('Delivery: ' + (free ? 'Free (within 3 km)' : where.zone === 'porter' ? 'Porter. I’ll pay the fare to the rider' : 'Not sure of the distance (Porter beyond 3 km, fare paid to the rider)'));
     msg.push('Payment: UPI', '');
     msg.push('Name: ' + name, 'Phone: ' + phone, 'Address: ' + addr);
@@ -618,7 +680,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     if (track) msg.push('', 'Track this order: ' + track);
     // Save to the order desk first, then open WhatsApp: on phones the switch to WhatsApp can freeze this page
     var order = { code: code, token: token, name: name, phone: phone, address: addr, note: note, zone: where.zone,
-      km: where.km, lat: where.lat, lng: where.lng, total: s.t,
+      km: where.km, lat: where.lat, lng: where.lng, total: s.t, coupon: s.off ? { id: COUPON.id, pct: s.pct, off: s.off } : null,
       items: s.ls.map(function (l) { return { q: l.q, name: l.d.name, opts: describe(l), amount: l.q * l.unit }; }) };
     api(order);
     window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg.join('\n')), '_blank', 'noopener');
@@ -630,21 +692,22 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   });
 
   function showPaid(code, free, token) {
-    var s = totals();
+    // Ask for the amount in the order they sent, even if the coupon has ended or the cart has changed since
+    var o = (read('southery-pending', null) || {}).order, t = o && o.code === code && o.total != null ? o.total : totals().t;
     var pay = $('[data-pay]');
     // Everyone pays for the food now. Beyond 3 km we book Porter once that payment comes through,
     // and the customer pays the delivery fare to the rider (UPI on delivery).
-    var link = upiLink(s.t, code);
-    $('[data-sent-title]').textContent = 'Your order is in. Now pay ' + rupee(s.t) + '.';
+    var link = upiLink(t, code);
+    $('[data-sent-title]').textContent = 'Your order is in. Now pay ' + rupee(t) + '.';
     $('[data-sent-text]').textContent = free
       ? 'Press send in WhatsApp, then pay by UPI. We start cooking once it comes through.'
       : 'Press send in WhatsApp, then pay for your food by UPI. We start cooking and book Porter once it comes through. Pay the delivery fare to the rider.';
-    pay.innerHTML = '<a class="btn btn--gold btn--block pay__app" href="' + link + '">Pay ' + rupee(s.t) + ' with a UPI app</a>' +
+    pay.innerHTML = '<a class="btn btn--gold btn--block pay__app" href="' + link + '">Pay ' + rupee(t) + ' with a UPI app</a>' +
       '<div class="pay__qr"><div class="pay__code" data-qr>' + qrSvg(link) + '</div><p>Or scan with GPay, PhonePe, Paytm or any UPI app.</p></div>';
     loadQR(function () { var q = $('[data-qr]'); if (q && !q.firstChild) q.innerHTML = qrSvg(link); });
     pay.insertAdjacentHTML('beforeend', '<p class="pay__id">UPI ID <b>' + UPI.id + '</b> <button type="button" class="btn btn--ghost btn--xs" data-copy-upi>Copy</button></p><p class="pay__ref">Order reference ' + code + '</p>');
     var claimed = (read('southery-pending', null) || {}).claimed;
-    pay.insertAdjacentHTML('beforeend', '<div class="pay__proof"><button type="button" class="btn btn--ghost btn--block" data-paid-proof data-code="' + code + '" data-amount="' + s.t + '"' + (claimed ? ' hidden' : '') + '>I’ve paid. Send the screenshot</button>' +
+    pay.insertAdjacentHTML('beforeend', '<div class="pay__proof"><button type="button" class="btn btn--ghost btn--block" data-paid-proof data-code="' + code + '" data-amount="' + t + '"' + (claimed ? ' hidden' : '') + '>I’ve paid. Send the screenshot</button>' +
       '<p data-proof-note' + (claimed ? '' : ' hidden') + '>Thank you. Attach your payment screenshot in WhatsApp and send it. We’ll confirm once the payment reaches us.</p></div>');
     if (token) pay.insertAdjacentHTML('beforeend', '<a class="btn btn--ghost btn--block pay__track" href="' + trackUrl({ code: code, token: token }) + '" target="_blank" rel="noopener">Follow your order</a>');
     pendEl.hidden = true; sentEl.hidden = false; renderCart(); $('.drawer__body').scrollTop = 0; $('[data-sent-title]').focus({ preventScroll: true });
@@ -691,7 +754,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   });
 
   $('[data-restart]').addEventListener('click', function () {
-    cart = {}; save(); form.note.value = ''; sentEl.hidden = true; $('[data-pay]').innerHTML = '';
+    cart = {}; save(); setRedeemed(false); form.note.value = ''; sentEl.hidden = true; $('[data-pay]').innerHTML = '';
     try { localStorage.removeItem('southery-pending'); } catch (e) {}
     renderControls(); closeCart();
     document.getElementById('menu').scrollIntoView({ behavior: 'smooth' });

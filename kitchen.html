@@ -566,7 +566,7 @@
           '<a class="btn btn--ghost btn--xs" href="https://wa.me/' + digits(o.phone) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + map + '</div>' +
       '<ul class="k-items">' + o.items.map(function (i) {
         return '<li><span class="q">' + i.q + '×</span><span>' + esc(i.name) + (i.opts ? '<small>' + esc(i.opts) + '</small>' : '') + '</span><span>' + rupee(i.amount) + '</span></li>';
-      }).join('') + '</ul>' +
+      }).join('') + (o.coupon ? '<li><span class="q"></span><span>Coupon, ' + o.coupon.pct + '% off</span><span>−' + rupee(o.coupon.off) + '</span></li>' : '') + '</ul>' +
       (o.note ? '<p class="k-note">' + esc(o.note) + '</p>' : '') +
       '<div class="k-sum"><div><strong>' + rupee(o.total) + '</strong> <span>' + (o.zone === 'free' || o.zone === 'pickup' ? '' : 'food only; delivery paid to the rider') + '</span></div>' +
         (o.giveaway ? '<span class="k-give">Giveaway · ' + esc(o.giveaway) + '</span>'
@@ -828,12 +828,12 @@
     var D = { t: 'd' }, N = { t: 'n' }, S = { t: 's' };
     var ordersSheet = {
       name: 'Orders',
-      cols: [['Date and time', D, 18], ['Order code', S, 16], ['Status', S, 16], ['Paid', S, 18], ['Customer said they paid', S, 18], ['Customer', S, 22], ['Phone', S, 16], ['Address', S, 40], ['Delivery', S, 18], ['Distance (km)', N, 12], ['Dishes', S, 50], ['Dish count', N, 10], ['Total (₹)', N, 12], ['Note', S, 30], ['How it came', S, 20], ['Sent on WhatsApp', S, 16]],
+      cols: [['Date and time', D, 18], ['Order code', S, 16], ['Status', S, 16], ['Paid', S, 18], ['Customer said they paid', S, 18], ['Customer', S, 22], ['Phone', S, 16], ['Address', S, 40], ['Delivery', S, 18], ['Distance (km)', N, 12], ['Dishes', S, 50], ['Dish count', N, 10], ['Coupon off (₹)', N, 12], ['Total (₹)', N, 12], ['Note', S, 30], ['How it came', S, 20], ['Sent on WhatsApp', S, 16]],
       rows: list.map(function (o) {
         return [excelDate(o.at), o.code, STEPS[o.status] || o.status, o.giveaway ? 'Giveaway (' + o.giveaway + ')' : o.paid ? 'Yes' : 'No', o.payClaim ? 'Yes' : '', o.name, o.phone, o.address, ZONE[o.zone] || '',
           o.km == null ? '' : Math.round(o.km * 10) / 10,
           o.items.map(function (i) { return i.q + ' × ' + i.name + (i.opts ? ' (' + i.opts + ')' : ''); }).join('; '),
-          o.items.reduce(function (n, i) { return n + i.q; }, 0), o.total == null ? '' : o.total, o.note,
+          o.items.reduce(function (n, i) { return n + i.q; }, 0), o.coupon ? o.coupon.off : '', o.total == null ? '' : o.total, o.note,
           o.manual ? 'Desk: ' + ({ whatsapp: 'WhatsApp', phone: 'Phone call', other: 'Other' }[o.source] || 'WhatsApp') : 'Website',
           o.sent === true ? 'Yes' : o.sent === false ? 'No' : 'Not answered'];
       })

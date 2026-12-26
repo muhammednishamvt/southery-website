@@ -73,5 +73,16 @@ function newCode(now) {
 }
 function newToken() { return rand(20, 'abcdefghijkmnpqrstuvwxyz23456789'); }
 
-module.exports = { configured: configured, redis: redis, send: send, body: body, query: query, ip: ip,
+// The season's coupon: the same rule as COUPON in app.js, keep them in step. Works out the discount again from the
+// dishes, so a changed page can't give itself a bigger one. An order sent just before the end can reach us late
+// (the safety-net resend), so the server accepts it for one more day.
+var COUPON = { id: 'festive-2026', until: Date.UTC(2027, 0, 5, 18, 30), tiers: [{ above: 1200, pct: 10 }, { above: 3500, pct: 15 }] };
+function coupon(asked, items, now) {
+  var sum = items.reduce(function (t, i) { return t + (i.amount || 0); }, 0), tier = null;
+  if (asked && asked.id === COUPON.id && now < COUPON.until + 86400000) COUPON.tiers.forEach(function (t) { if (sum > t.above) tier = t; });
+  var off = tier ? Math.round(sum * tier.pct / 100) : 0;
+  return { coupon: tier ? { id: COUPON.id, pct: tier.pct, off: off } : null, total: sum - off };
+}
+
+module.exports = { coupon: coupon, configured: configured, redis: redis, send: send, body: body, query: query, ip: ip,
   str: str, num: num, same: same, REV: REV, STATUSES: STATUSES, KEEP: KEEP_DAYS * 86400, STOCK: STOCK, STORE: STORE, key: key, newCode: newCode, newToken: newToken };
