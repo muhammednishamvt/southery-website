@@ -313,7 +313,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   });
 
   /* ---------- Customisation sheet ---------- */
-  var sheet = $('[data-sheet]'), sheetBody = $('[data-sheet-body]'), sheetDish = null, sheetSel = null, sheetQty = 1, sheetReturn = null;
+  var sheetHideTimer, sheet = $('[data-sheet]'), sheetBody = $('[data-sheet-body]'), sheetDish = null, sheetSel = null, sheetQty = 1, sheetReturn = null;
 
   function openSheet(id, from) {
     if (stockOff[id]) return;
@@ -336,13 +336,13 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       }).join('') + '</fieldset>';
     }).join('');
     renderSheet();
-    sheet.hidden = false; requestAnimationFrame(function () { sheet.classList.add('is-open'); });
+    clearTimeout(sheetHideTimer); sheet.hidden = false; requestAnimationFrame(function () { sheet.classList.add('is-open'); });
     document.body.style.overflow = 'hidden';
     var first = sheetBody.querySelector('input, button'); (first || $('[data-sheet-close]')).focus();
   }
   function closeSheet() {
     sheet.classList.remove('is-open'); document.body.style.overflow = '';
-    setTimeout(function () { sheet.hidden = true; }, 250);
+    clearTimeout(sheetHideTimer); sheetHideTimer = setTimeout(function () { sheet.hidden = true; }, 250);
     if (sheetReturn && document.body.contains(sheetReturn)) sheetReturn.focus();
   }
   function renderSheet() {
@@ -530,7 +530,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     }).then(function () { btn.disabled = false; });
   });
   // The same tap from the footer, for anyone who has scrolled past the coupon to their details
-  $('[data-coupon-quick]').addEventListener('click', function () { tapCoupon(true); $('[data-send]').focus({ preventScroll: true }); });
+  $('[data-coupon-quick]').addEventListener('click', function () { tapCoupon(true); $(payOn && ordersOn ? '[data-pay-first]' : '[data-send]').focus({ preventScroll: true }); });
 
   function renderCart() {
     var s = totals(), sent = !sentEl.hidden || !pendEl.hidden;
@@ -562,9 +562,10 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   if (who.address) form.address.value = who.address;
   if (who.phone) form.phone.value = who.phone;
 
-  var drawer = $('[data-drawer]'), lastFocus = null;
+  var drawer = $('[data-drawer]'), lastFocus = null, drawerHideTimer;
   function openCart() {
-    loadDesk();
+    loadDesk(); checkLatePaid();
+    clearTimeout(drawerHideTimer); // reopened while still closing: keep it open
     if (totals().n > 0) loadQR(); // warm the QR library while they fill in their details
     lastFocus = document.activeElement; drawer.hidden = false;
     requestAnimationFrame(function () { drawer.classList.add('is-open'); });
@@ -572,7 +573,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   }
   function closeCart(keepPlace) {
     drawer.classList.remove('is-open'); document.body.style.overflow = '';
-    setTimeout(function () { drawer.hidden = true; }, 250);
+    clearTimeout(drawerHideTimer); drawerHideTimer = setTimeout(function () { drawer.hidden = true; }, 250);
     if (keepPlace !== true && lastFocus) lastFocus.focus();
   }
   // "Add a dish from the menu" (empty cart) and "Add more from the menu" (not-sent notice)
@@ -866,7 +867,8 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     var c = readCheckout(); if (!c) return;
     var b = buildOrder(c), btn = this;
     b.order.online = true;
-    var p = { code: b.code, free: b.free, token: b.token, order: b.order, online: true };
+    // at, cart and msg: enough to show "Payment received" later if this page closes before Razorpay reports back
+    var p = { code: b.code, free: b.free, token: b.token, order: b.order, online: true, at: Date.now(), cart: JSON.stringify(cart), msg: b.msg(b.order.total) };
     write('southery-pending', p);
     openRzp(p, btn, $('[data-pay-err]'), function (t, pid) {
       p.paidOnline = true; p.amount = t; p.msg = b.msg(t, pid); write('southery-pending', p);
@@ -874,6 +876,20 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       paidFirstView(p);
     }, 'If it keeps failing, message us on WhatsApp.');
   });
+  // Paid, but the page closed or reloaded before Razorpay reported back (common when a UPI app takes over the phone):
+  // the webhook has marked the order Paid, so ask the server. Checked on load and when the cart opens, for a day.
+  function checkLatePaid() {
+    var p = read('southery-pending', null);
+    if (!p || !p.online || p.paidOnline || !p.order || !window.fetch) return;
+    if (!(Date.now() - p.at < 86400000)) { try { localStorage.removeItem('southery-pending'); } catch (e) {} return; }
+    fetch('/api/orders?o=' + p.code + '&t=' + p.token).then(function (r) { return r.json(); }).then(function (j) {
+      var now = read('southery-pending', null);
+      if (!j.paidOnline || !now || now.code !== p.code || now.paidOnline) return;
+      now.paidOnline = true; now.amount = now.order.total; write('southery-pending', now);
+      if (JSON.stringify(cart) === now.cart) { cart = {}; save(); setRedeemed(false); } // leave dishes added since
+      renderControls(); paidFirstView(now);
+    }, function () {});
+  }
   function paidFirstView(p) {
     $('[data-sent-title]').textContent = 'Payment received. Thank you.';
     $('[data-sent-text]').textContent = 'We have your ' + rupee(p.amount) + ' for order ' + p.code + '. Now send your order on WhatsApp, so it reaches our chat with your note.' +
@@ -904,8 +920,8 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   (function () {
     var p = read('southery-pending', null);
     if (p && !p.resent) { resave(p); p.resent = true; write('southery-pending', p); }
-    if (p && p.online) { // pay first: show the paid step again, or forget an attempt that wasn't paid
-      if (p.paidOnline) paidFirstView(p); else try { localStorage.removeItem('southery-pending'); } catch (e) {}
+    if (p && p.online) { // pay first: show the paid step again, or ask the server whether the payment went through
+      if (p.paidOnline) paidFirstView(p); else checkLatePaid();
       return;
     }
     if (!p || totals().n === 0) return;
@@ -940,9 +956,13 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   });
 
   $('[data-restart]').addEventListener('click', function () {
-    cart = {}; save(); setRedeemed(false); form.note.value = ''; sentEl.hidden = true; $('[data-pay]').innerHTML = '';
+    // Pay first empties the cart when the payment comes through, so anything in it now was added for the next order
+    var was = read('southery-pending', null), next = !!(was && was.online) && totals().n > 0;
+    if (!next) { cart = {}; save(); setRedeemed(false); }
+    form.note.value = ''; sentEl.hidden = true; $('[data-pay]').innerHTML = '';
     try { localStorage.removeItem('southery-pending'); } catch (e) {}
-    renderControls(); closeCart();
+    renderControls(); if (next) { $('.drawer__head .icon-btn').focus(); return; }
+    closeCart();
     document.getElementById('menu').scrollIntoView({ behavior: 'smooth' });
   });
 
