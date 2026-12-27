@@ -489,6 +489,16 @@ section[id] { scroll-margin-top: 24px; }
 .story__promise { font-weight: 700; color: var(--ivory); }
 .hero__strong { font-weight: 700; color: var(--ivory); }
 
+/* Desktop pairs live here, not inline: a hidden element with an inline photo still downloads it on phones */
+@media (min-width: 1025px) {
+  .hero__leaves i:nth-child(1) { background-image: url(/assets/nature/hero-a.jpg); background-image: image-set(url(/assets/nature/hero-a.avif) type("image/avif"), url(/assets/nature/hero-a.jpg) type("image/jpeg")); }
+  .hero__leaves i:nth-child(2) { background-image: url(/assets/nature/hero-b.jpg); background-image: image-set(url(/assets/nature/hero-b.avif) type("image/avif"), url(/assets/nature/hero-b.jpg) type("image/jpeg")); }
+  .story__leaves i:nth-child(1) { background-image: url(/assets/nature/story-a.jpg); background-image: image-set(url(/assets/nature/story-a.avif) type("image/avif"), url(/assets/nature/story-a.jpg) type("image/jpeg")); }
+  .story__leaves i:nth-child(2) { background-image: url(/assets/nature/story-b.jpg); background-image: image-set(url(/assets/nature/story-b.avif) type("image/avif"), url(/assets/nature/story-b.jpg) type("image/jpeg")); }
+  .promise__leaves i:nth-child(1) { background-image: url(/assets/nature/promise-a.jpg); background-image: image-set(url(/assets/nature/promise-a.avif) type("image/avif"), url(/assets/nature/promise-a.jpg) type("image/jpeg")); }
+  .promise__leaves i:nth-child(2) { background-image: url(/assets/nature/promise-b.jpg); background-image: image-set(url(/assets/nature/promise-b.avif) type("image/avif"), url(/assets/nature/promise-b.jpg) type("image/jpeg")); }
+}
+
 /* Phones and tablets: one portrait foliage photo per section instead of the desktop pair */
 .leaves__m { display: none; }
 @media (max-width: 1024px) {
