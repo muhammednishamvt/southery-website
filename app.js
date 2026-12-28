@@ -343,7 +343,9 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   function closeSheet() {
     sheet.classList.remove('is-open'); document.body.style.overflow = '';
     clearTimeout(sheetHideTimer); sheetHideTimer = setTimeout(function () { sheet.hidden = true; }, 250);
-    if (sheetReturn && document.body.contains(sheetReturn)) sheetReturn.focus();
+    // Adding a dish redraws its card, so go back to the new Add button when the old one is gone
+    var back = sheetReturn && (document.body.contains(sheetReturn) ? sheetReturn : $('[data-custom="' + sheetDish.id + '"]'));
+    if (back) back.focus({ preventScroll: true });
   }
   function renderSheet() {
     $$('[data-extra]', sheetBody).forEach(function (row) {
@@ -396,7 +398,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
         ? 'You’re about ' + where.km.toFixed(1) + ' km from our kitchen. Delivery is free.'
         : 'You’re about ' + where.km.toFixed(1) + ' km away. We’ll send it with Porter once your payment comes through, and you pay the delivery fare to the rider by UPI.';
     } else st.hidden = true;
-    $('[data-delivery-line]').textContent = where.km > MAX_KM ? 'Beyond our delivery area' : where.zone === 'free' ? 'Free' : where.zone === 'porter' ? 'Paid to the Porter rider' : where.zone ? 'Free within 3 km, or paid to the rider' : 'Choose below';
+    $('[data-delivery-line]').textContent = where.km > MAX_KM ? 'Beyond our delivery area' : where.zone === 'free' ? 'Free' : where.zone === 'porter' ? 'Paid to the Porter rider' : where.zone ? 'Free within 3 km, or paid to the rider' : 'Not chosen yet';
   }
   $('[data-locate]').addEventListener('click', function () {
     var b = this, st = $('[data-where-status]');
@@ -548,13 +550,20 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     $('[data-lines]').hidden = sent;
     renderCoupon(s, sent);
     $('[data-total-label]').textContent = where.zone === 'free' ? 'Total' : 'Food total';
-    $('[data-lines]').innerHTML = s.ls.map(function (l) {
+    // The lines are rebuilt on every change, so note which + or − had keyboard focus and give it back below
+    var list = $('[data-lines]'), was = list.contains(document.activeElement) ? document.activeElement : null;
+    var wasInc = was && was.hasAttribute('data-line-inc'), wasAt = was ? $$('.line', list).indexOf(was.closest('.line')) : -1;
+    list.innerHTML = s.ls.map(function (l) {
       var src = l.d.cat === 'rice' || l.d.cat === 'drinks' ? null : photoSrc(l.d);
       var img = src ? '<img src="' + src + '" alt="" width="64" height="64">' : '<span class="line__mark"><img src="/favicon.svg" alt="" width="40" height="40"></span>';
       var opts = describe(l);
       return '<li class="line">' + img + '<div><p>' + l.d.name + '</p>' + (opts ? '<small class="line__opts">' + esc(opts) + '</small>' : '') +
         '<small>' + rupee(l.unit) + ' each</small></div>' + stepper('line', l.k, l.d.name, l.q) + '</li>';
     }).join('');
+    if (was) { // a removed dish passes focus to the one that took its place, and an emptied cart to Close
+      var rows = $$('.line', list), row = rows[Math.min(wasAt, rows.length - 1)];
+      (row ? row.querySelector(wasInc ? '[data-line-inc]' : '[data-line-dec]') : $('.drawer__head .icon-btn')).focus({ preventScroll: true });
+    }
   }
 
   var who = read('southery-customer', {});
@@ -581,7 +590,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   $$('[data-go-menu]').forEach(function (a) { a.addEventListener('click', function (e) {
     e.preventDefault(); closeCart(true);
     var menu = $('#menu'), title = $('#menu-title');
-    menu.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    menu.scrollIntoView({ behavior: scrollMode(), block: 'start' });
     title.setAttribute('tabindex', '-1'); title.focus({ preventScroll: true });
   }); });
   $$('[data-open-cart]').forEach(function (b) { b.addEventListener('click', openCart); });
@@ -645,6 +654,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   function loadDesk() {
     if (!window.fetch) return;
     fetch('/api/orders').then(function (r) { return r.json(); }).then(function (j) {
+      var stockWas = JSON.stringify(stockOff);
       ordersOn = !!j.on; stockOff = j.off || {}; codesOn = !!j.codes;
       if (payOn !== !!j.pay) { payOn = !!j.pay; paintPayFirst(totals()); var pp = read('southery-pending', null); if (pp && pp.sent && !sentEl.hidden) showPaid(pp.code, pp.free, pp.token); }
       if (priv) { // a code kept from earlier: still good?
@@ -663,7 +673,8 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
         note.textContent = gone.join(', ') + (gone.length === 1 ? ' is' : ' are') + ' not available right now and ' + (gone.length === 1 ? 'was' : 'were') + ' taken out of your order.';
         note.hidden = false;
       }
-      renderDishes();
+      // Redraw the dishes only when stock changed: a redraw drops keyboard focus and reloads the photos
+      if (JSON.stringify(stockOff) !== stockWas) renderDishes(); else renderCart();
     }, function () {});
   }
   loadDesk();
@@ -705,17 +716,32 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   }
 
+  // What's missing shows right under its field: at the end of the form it sat out of sight behind the total
+  var formErr = $('[data-error]');
+  function clearProblem() {
+    formErr.hidden = true; formErr.textContent = '';
+    $$('[aria-invalid]', form).forEach(function (el) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
+  }
+  function showProblem(text, field) {
+    var box = field.closest('label') || $('.where__pick');
+    box.parentNode.insertBefore(formErr, box.nextSibling);
+    formErr.hidden = false; formErr.textContent = text;
+    if (field.matches('input, textarea')) { field.setAttribute('aria-invalid', 'true'); field.setAttribute('aria-describedby', formErr.id); }
+    field.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'center' });
+  }
+  form.addEventListener('input', clearProblem);
+
   // The checkout form: returns the customer's details, or shows what's missing and returns null
   function readCheckout() {
-    var err = $('[data-error]');
+    clearProblem();
     var name = form.name.value.trim(), phone = form.phone.value.trim(), addr = form.address.value.trim(), note = form.note.value.trim();
     var problem = !name ? ['Add your name so we know who the order is for.', form.name]
       : phone.replace(/\D/g, '').length < 10 ? ['Add a phone number so our rider can reach you.', form.phone]
       : !addr ? ['Add a delivery address so we know where to bring it.', form.address]
       : !where.zone ? ['Tell us roughly where you are, so we can sort delivery.', $('[data-locate]')]
       : where.km > MAX_KM ? ['We deliver up to ' + MAX_KM + ' km from our Edappally kitchen, and you’re about ' + where.km.toFixed(1) + ' km away. We can’t take this order.', $('[data-locate]')] : null;
-    if (problem) { err.hidden = false; err.textContent = problem[0]; problem[1].focus(); return null; }
-    err.hidden = true;
+    if (problem) { showProblem(problem[0], problem[1]); return null; }
     write('southery-customer', { name: name, phone: phone, address: addr });
     return { name: name, phone: phone, address: addr, note: note };
   }
@@ -963,7 +989,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     try { localStorage.removeItem('southery-pending'); } catch (e) {}
     renderControls(); if (next) { $('.drawer__head .icon-btn').focus(); return; }
     closeCart();
-    document.getElementById('menu').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('menu').scrollIntoView({ behavior: scrollMode() });
   });
 
   /* ---------- Floating Menu button ---------- */
@@ -980,7 +1006,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   pop.addEventListener('click', function (e) {
     var b = e.target.closest('[data-jump]'); if (!b) return;
     active = b.dataset.jump; renderDishes(); setPop(false);
-    document.getElementById('menu').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('menu').scrollIntoView({ behavior: scrollMode() });
     $('#tab-' + active).focus({ preventScroll: true });
   });
   document.addEventListener('click', function (e) { if (!pop.hidden && !fab.contains(e.target)) setPop(false); });
@@ -1039,14 +1065,20 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     $$('.is-found', dishesEl).forEach(function (x) { x.classList.remove('is-found'); });
     el.classList.add('is-found');
     foundTimer = setTimeout(function () { el.classList.remove('is-found'); }, 2400);
-    var b = el.querySelector('button'); if (b) b.focus({ preventScroll: true });
+    var b = el.querySelector('button, a'); if (b) b.focus({ preventScroll: true });
     say('Showing ' + d.name + ' in ' + catById[d.cat].name + '.');
   }
 
   // Search
   var sIn = $('[data-search]'), sOut = $('[data-search-results]'), sEmpty = $('[data-search-empty]'), sHits = [], sOn = -1;
   function searchHide() { sOut.hidden = true; sEmpty.hidden = true; sIn.setAttribute('aria-expanded', 'false'); sIn.removeAttribute('aria-activedescendant'); }
-  function norm(t) { return String(t).toLowerCase().replace(/biryani/g, 'biriyani').replace(/[^a-z0-9 ]/g, ' '); }
+  // Other spellings and Malayalam names people type, and the word our menu uses
+  var SAME = { biryani: 'biriyani', briyani: 'biriyani', biriani: 'biriyani', briani: 'biriyani',
+    chiken: 'chicken', chikken: 'chicken', kozhi: 'chicken', meen: 'fish', chemmeen: 'prawn', shrimp: 'prawn', porichathu: 'fry',
+    pathiri: 'pathal', neypathiri: 'neypathal', neychor: 'neychoru', neichoru: 'neychoru', neichor: 'neychoru', vegetarian: 'veg' };
+  function norm(t) {
+    return String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/[a-z]+/g, function (w) { return SAME.hasOwnProperty(w) ? SAME[w] : w; });
+  }
   function searchRender() {
     var q = norm(sIn.value).trim();
     if (!q) { searchHide(); sHits = []; return; }
