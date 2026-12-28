@@ -91,12 +91,20 @@ hours are written in the visit section, the FAQ, the JSON-LD (`openingHoursSpeci
 Treat these values as business details: change them only when Nisham asks.
 
 **Coupon** — `COUPON` in `app.js`, with the same rule in `api/_lib.js` (keep them in step). Nisham's terms, 26 Dec 2026: 10% off
-food totals above ₹1,200, 15% off above ₹3,500, one tier at a time, direct orders, till the end of 5 January 2027 Kochi time; after that
+food totals above ₹1,200, 15% off above ₹3,500 (`cap`: counts on the first ₹6,000 of the food total, so ₹900 at most), one tier at a time, direct orders, till the end of 5 January 2027 Kochi time; after that
 it disappears by itself. "Above" is strict: exactly ₹1,200 doesn't count. There is no code to type, because the campaign messages don't carry one:
 the cart shows a ticket with how much more to add, then "Redeem and save ₹X". The discount shows in the cart, the WhatsApp message,
 the UPI amount, the Order Desk card, `/track` and the Excel export (Coupon off). It is on the food only, never on the Porter fare, and rounds to
 whole rupees. The server works the discount out again from the dish amounts. The fine print on the ticket is `COUPON.fine`: change its date with `until`.
-**Private coupon code** (Nisham's ask, 26 Dec 2026, for a friends' group): "Have a coupon code?" under the ticket. The code, percentage, minimum and last day
+**First and second order offers** (Nisham, 28 Dec 2026, to promote direct ordering; Southery is not an offer-led brand, so keep the percentages out of ads and headlines):
+`DIRECT` in `app.js`, same figures in `api/_lib.js`. 10% off a customer's first direct order ("Festive welcome"), 15% off the second, once, till the end of the 30th day after the first
+("Thank you for coming back"), nothing from the third on. Food total ₹499 or more, counted on the first ₹6,000. No new welcomes after 31 January 2027 (`until`); a second order keeps its full 30 days.
+A customer is a phone number (last 10 digits). Only orders paid or delivered count, never cancelled ones or giveaways, and desk-added orders count too, so Paid and Cancelled on the desk decide.
+Each number's codes are indexed in Redis (`phone:<number>`, 100 days like the orders; `phones:v1` marks that older orders were indexed). The cart asks `POST /api/orders {offer: phone}` (60 an hour per visitor; it answers only with the offer),
+and the server works it out again when the order is saved and once more before payment. The bigger of this and the season's coupon applies, never both; at the same percentage the season's coupon is shown.
+Before a number is typed the cart shows the 10% and says it will be checked; if the number has ordered before, the total goes back up with a line saying why, always before Razorpay opens.
+On the desk, a Delivered card whose customer has only that order offers "Send thank-you with 15% off on WhatsApp" (`thankedAt`). It is separate from the review ask: never tie an offer to a review. The Excel Orders sheet has an Offer column.
+**Private coupon code** (Nisham's ask, 26 Dec 2026, for a friends' group): "Have a coupon code?" under the ticket. The code, percentage, minimum, maximum (`cap`) and last day
 live only in the Vercel env var `COUPON_CODE` (format in `api/_lib.js`; redeploy after changing it). **This repo is public: never write the code here, in a commit or in a PR.**
 The server checks it (20 wrong tries an hour per visitor) and the box hides when there is no live code. It replaces the season's coupon, never adds to it. Below the code's own minimum, the season's offer applies.
 Orders say "Coupon, X% off", without the code.

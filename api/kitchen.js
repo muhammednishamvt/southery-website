@@ -9,6 +9,7 @@
 // which keeps a desk left open all day well inside Upstash's free plan.
 //   POST /api/kitchen { codes: [...], status?, paid?, confirmed? } -> update one or several orders
 //                                                      (confirmed: the payment confirmation was sent on WhatsApp)
+//                                                      (thanked: the thank-you with the second-order 15% was sent)
 //                                                      (details: the order details were sent to the customer on WhatsApp)
 //   POST /api/kitchen { stock: { id, on } }       -> switch a dish off (sold out) or back on; the website hides Add for it
 //   POST /api/kitchen { store: { on } }           -> switch the whole store off (holiday) or back on; while off the
@@ -42,6 +43,18 @@ async function load(from, to) {
 // Which deploy is running: a desk left open notices a new one and reloads itself
 function version() { return process.env.VERCEL_GIT_COMMIT_SHA || process.env.DESK_VERSION || ''; }
 
+// Delivered orders whose customer has only this one: `thanks` is the last moment of their second-order 15%, and the
+// card offers the message that tells them. Worked out on each read, never saved.
+function markThanks(orders, all, now) {
+  var by = {};
+  all.forEach(function (o) { var k = L.phoneKey(o.phone); if (k && L.counts(o)) (by[k] = by[k] || []).push(o); });
+  orders.forEach(function (o) {
+    var k = L.phoneKey(o.phone), mine = by[k] || [];
+    var next = o.status === 'delivered' && mine.length === 1 && mine[0].code === o.code ? L.offerFrom(mine, now) : null;
+    o.thanks = next ? next.until : null;
+  });
+}
+
 var GIVERS = { Nisham: 'Nisham', Vishnu: 'Vishnu' }; // who can approve a giveaway (a free order)
 
 async function add(b) {
@@ -64,7 +77,7 @@ async function add(b) {
       log: [{ s: 'new', at: now }]
     };
     var ok = await L.redis(['SET', L.key(code), JSON.stringify(order), 'NX', 'EX', L.KEEP]);
-    if (ok === 'OK') { await L.redis([['ZADD', 'orders', now, code], ['ZREMRANGEBYSCORE', 'orders', '-inf', now - L.KEEP * 1000], ['INCR', L.REV]]); return order; }
+    if (ok === 'OK') { await L.redis([['ZADD', 'orders', now, code], ['ZREMRANGEBYSCORE', 'orders', '-inf', now - L.KEEP * 1000], ['INCR', L.REV]].concat(L.indexCmds(order))); return order; }
   }
   throw new Error('no code');
 }
@@ -91,9 +104,11 @@ module.exports = async function (req, res) {
       // The range picked on the desk covers finished orders; open ones (New, Preparing, Out for delivery) always come,
       // however old, so every device shows the same open orders and a forgotten one can't hide outside the range.
       var since = Date.now() - days * 86400000;
-      var orders = (await load(Date.now() - L.KEEP * 1000, '+inf')).filter(function (o) {
+      var all = await load(Date.now() - L.KEEP * 1000, '+inf');
+      var orders = all.filter(function (o) {
         return o.at >= since || (o.sent !== false && ['new', 'preparing', 'out'].indexOf(o.status) >= 0);
       });
+      markThanks(orders, all, Date.now());
       orders.sort(function (x, z) { return z.at - x.at; });
       var closed = await L.redis(['GET', L.STORE]);
       return L.send(res, 200, { orders: orders, rev: a.rev, v: version(), closed: closed ? Number(closed) : null });
@@ -127,7 +142,7 @@ module.exports = async function (req, res) {
 
     var list = (Array.isArray(b.codes) ? b.codes : [b.code]).filter(function (c) { return typeof c === 'string'; }).slice(0, 50);
     var status = L.STATUSES.indexOf(b.status) >= 0 ? b.status : null;
-    if (!list.length || (!status && typeof b.paid !== 'boolean' && b.confirmed !== true && b.details !== true)) return L.send(res, 400, { error: 'nothing to do' });
+    if (!list.length || (!status && typeof b.paid !== 'boolean' && b.confirmed !== true && b.details !== true && b.thanked !== true)) return L.send(res, 400, { error: 'nothing to do' });
     var raws2 = await L.redis(['MGET'].concat(list.map(L.key)));
     var now = Date.now(), cmds = [], out = [];
     raws2.forEach(function (r, i) {
@@ -137,10 +152,15 @@ module.exports = async function (req, res) {
       if (typeof b.paid === 'boolean') o.paid = b.paid;
       if (b.confirmed === true) o.confirmedAt = now; // set before saving (it used to be set after, so it never stuck)
       if (b.details === true) o.detailsAt = now;
+      if (b.thanked === true) o.thankedAt = now;
       cmds.push(['SET', L.key(list[i]), JSON.stringify(o), 'KEEPTTL']);
       out.push(o);
     });
     if (cmds.length) await L.redis(cmds.concat([['INCR', L.REV]]));
+    for (var x = 0; x < out.length; x++) {
+      var up = out[x].status === 'delivered' && L.counts(out[x]) ? await L.offerFor(out[x].phone, now) : null;
+      out[x].thanks = up && up.kind === 'thanks' ? up.until : null;
+    }
     return L.send(res, 200, { orders: out });
   } catch (e) {
     return L.send(res, 500, { error: 'server' });

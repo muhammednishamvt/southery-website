@@ -101,6 +101,11 @@ module.exports = async function (req, res) {
 
     if (o.paid) return L.send(res, 409, { error: 'paid' });
     if (o.status === 'cancelled') return L.send(res, 409, { error: 'cancelled' });
+    // The first and second order offers are for one order each: if another order used it since this one was saved, stop
+    if (o.coupon && (o.coupon.id === L.DIRECT.welcome.id || o.coupon.id === L.DIRECT.thanks.id)) {
+      var still = await L.offerFor(o.phone, o.at, o.code);
+      if (!still || still.id !== o.coupon.id) return L.send(res, 409, { error: 'coupon' });
+    }
     var amount = amountOf(o);
     if (!amount) return L.send(res, 422, { error: 'upi only' });
     // One Razorpay order per amount: a second tap (or a reload) reuses it

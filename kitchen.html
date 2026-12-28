@@ -509,6 +509,22 @@
     if (o.status !== 'delivered' || !o.phone) return '';
     return '<a class="btn btn--ghost btn--block" href="https://wa.me/' + digits(o.phone) + '?text=' + encodeURIComponent(reviewText(o)) + '" target="_blank" rel="noopener">Ask for a Google review on WhatsApp</a>';
   }
+  // Second-order offer: once a customer's first order is delivered, a thank-you with 15% off their next one. The website
+  // knows the phone number, so there is no code. Kept apart from the review ask: never offer anything for a review.
+  function offerName(o) { return { 'welcome-2026': 'Festive welcome', 'thanks-2026': 'Thank you for coming back' }[o.coupon.id] || 'Coupon'; }
+  function thanksText(o) {
+    var first = String(o.name || '').split(' ')[0];
+    var till = new Date(o.thanks - 1).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long' });
+    return 'Hi' + (first ? ' ' + first : '') + ', thank you for ordering directly from our kitchen. We hope you enjoyed it.\n\nYour next order is 15% off at https://southery.cloud, till ' + till +
+      '. Use this phone number in the cart and the offer will be there.\n\nFor one order of ₹499 or more. It counts on the first ₹6,000.\n\nSouthery';
+  }
+  function thanksBlock(o) {
+    if (!o.thanks || !o.phone) return '';
+    var href = 'https://wa.me/' + digits(o.phone) + '?text=' + encodeURIComponent(thanksText(o));
+    return o.thankedAt
+      ? '<p class="k-sent">Thank-you with 15% off sent at ' + clock(o.thankedAt) + '. <a href="' + href + '" target="_blank" rel="noopener" data-thanked>Send again</a></p>'
+      : '<a class="btn btn--ghost btn--block" href="' + href + '" target="_blank" rel="noopener" data-thanked>Send thank-you with 15% off on WhatsApp</a>';
+  }
   function confirmText(o) {
     var first = String(o.name || '').split(' ')[0];
     var next = o.status === 'out' ? 'It’s on its way to you.' : o.status === 'delivered' ? 'Thank you for ordering with us.' : 'Your food is being prepared.';
@@ -580,12 +596,12 @@
           '<a class="btn btn--ghost btn--xs" href="https://wa.me/' + digits(o.phone) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + map + '</div>' +
       '<ul class="k-items">' + o.items.map(function (i) {
         return '<li><span class="q">' + i.q + '×</span><span>' + esc(i.name) + (i.opts ? '<small>' + esc(i.opts) + '</small>' : '') + '</span><span>' + rupee(i.amount) + '</span></li>';
-      }).join('') + (o.coupon ? '<li><span class="q"></span><span>Coupon, ' + o.coupon.pct + '% off</span><span>−' + rupee(o.coupon.off) + '</span></li>' : '') + '</ul>' +
+      }).join('') + (o.coupon ? '<li><span class="q"></span><span>' + offerName(o) + ', ' + o.coupon.pct + '% off' + (o.coupon.cap ? ' the first ' + rupee(o.coupon.cap) : '') + '</span><span>−' + rupee(o.coupon.off) + '</span></li>' : '') + '</ul>' +
       (o.note ? '<p class="k-note">' + esc(o.note) + '</p>' : '') +
       '<div class="k-sum"><div><strong>' + rupee(o.total) + '</strong> <span>' + (o.zone === 'free' || o.zone === 'pickup' ? '' : 'food only; delivery paid to the rider') + '</span></div>' +
         (o.giveaway ? '<span class="k-give">Giveaway · ' + esc(o.giveaway) + '</span>'
           : '<button type="button" class="k-paid" data-paid aria-pressed="' + !!o.paid + '">' + (o.paid ? 'Paid' : 'Not paid') + '</button>') + '</div>' +
-      detailsBlock(o) + payBlock(o) + reviewBlock(o) +
+      detailsBlock(o) + payBlock(o) + thanksBlock(o) + reviewBlock(o) +
       '<div class="k-act">' +
         (next ? '<button type="button" class="btn btn--ivory" data-next="' + next + '">' + NEXT_LABEL[o.status] + '</button>' : '<span></span>') +
         '<select data-set aria-label="Change status of ' + esc(o.code) + '">' + Object.keys(STEPS).map(function (s) {
@@ -595,7 +611,7 @@
   }
 
   function update(codes, change) {
-    call('POST', { codes: codes, status: change.status, paid: change.paid, confirmed: change.confirmed, details: change.details }).then(function (j) {
+    call('POST', { codes: codes, status: change.status, paid: change.paid, confirmed: change.confirmed, details: change.details, thanked: change.thanked }).then(function (j) {
       rev = null; // our own change bumped the counter; take the full list on the next check
       j.orders.forEach(function (u) { orders = orders.map(function (o) { return o.code === u.code ? u : o; }); delete fresh[u.code]; });
       if (!Object.keys(fresh).length) stopRing(); // every new order has been dealt with
@@ -609,6 +625,7 @@
   $('[data-list]').addEventListener('click', function (e) {
     var c = e.target.closest('[data-code]'); if (!c) return; var code = c.dataset.code;
     var o = orders.filter(function (x) { return x.code === code; })[0];
+    if (e.target.closest('[data-thanked]')) update([code], { thanked: true });
     if (e.target.closest('[data-confirm]')) update([code], { confirmed: true }); // the link itself opens WhatsApp
     else if (e.target.closest('[data-details]')) update([code], { details: true });
     else if (e.target.closest('[data-next]')) update([code], { status: e.target.closest('[data-next]').dataset.next });
@@ -842,12 +859,12 @@
     var D = { t: 'd' }, N = { t: 'n' }, S = { t: 's' };
     var ordersSheet = {
       name: 'Orders',
-      cols: [['Date and time', D, 18], ['Order code', S, 16], ['Status', S, 16], ['Paid', S, 18], ['Customer said they paid', S, 18], ['Customer', S, 22], ['Phone', S, 16], ['Address', S, 40], ['Delivery', S, 18], ['Distance (km)', N, 12], ['Dishes', S, 50], ['Dish count', N, 10], ['Coupon off (₹)', N, 12], ['Total (₹)', N, 12], ['Note', S, 30], ['How it came', S, 20], ['Sent on WhatsApp', S, 16]],
+      cols: [['Date and time', D, 18], ['Order code', S, 16], ['Status', S, 16], ['Paid', S, 18], ['Customer said they paid', S, 18], ['Customer', S, 22], ['Phone', S, 16], ['Address', S, 40], ['Delivery', S, 18], ['Distance (km)', N, 12], ['Dishes', S, 50], ['Dish count', N, 10], ['Coupon off (₹)', N, 12], ['Offer', S, 26], ['Total (₹)', N, 12], ['Note', S, 30], ['How it came', S, 20], ['Sent on WhatsApp', S, 16]],
       rows: list.map(function (o) {
         return [excelDate(o.at), o.code, STEPS[o.status] || o.status, o.giveaway ? 'Giveaway (' + o.giveaway + ')' : o.paid ? (o.payment && o.payment.via === 'razorpay' ? 'Yes (Razorpay ' + o.payment.id + ')' : 'Yes') : 'No', o.payClaim ? 'Yes' : '', o.name, o.phone, o.address, ZONE[o.zone] || '',
           o.km == null ? '' : Math.round(o.km * 10) / 10,
           o.items.map(function (i) { return i.q + ' × ' + i.name + (i.opts ? ' (' + i.opts + ')' : ''); }).join('; '),
-          o.items.reduce(function (n, i) { return n + i.q; }, 0), o.coupon ? o.coupon.off : '', o.total == null ? '' : o.total, o.note,
+          o.items.reduce(function (n, i) { return n + i.q; }, 0), o.coupon ? o.coupon.off : '', o.coupon ? offerName(o) + ', ' + o.coupon.pct + '%' : '', o.total == null ? '' : o.total, o.note,
           o.manual ? 'Desk: ' + ({ whatsapp: 'WhatsApp', phone: 'Phone call', other: 'Other' }[o.source] || 'WhatsApp') : 'Website',
           o.sent === true ? 'Yes' : o.sent === false ? 'No' : 'Not answered'];
       })

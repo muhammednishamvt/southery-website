@@ -256,6 +256,7 @@ section[id] { scroll-margin-top: 24px; }
 .drawer__foot { padding: 16px 24px 24px; border-top: 1px solid var(--ivory-faint); }
 .drawer__total { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
 .drawer__total b { font-size: 26px; font-weight: 800; }
+.drawer__lost { margin-bottom: 8px; font-size: 14px; line-height: 1.4; color: var(--gold); }
 .drawer__fine { margin: 4px 0 16px; font-size: 13px; color: var(--ivory-soft); }
 
 /* Coupon in the cart: a ticket with a stub. The notches are cut with a mask, so the glass shows through. */

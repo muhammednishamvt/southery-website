@@ -86,9 +86,19 @@ var HOURS = { open: 11 * 60, close: 23 * 60, lastOrder: 22 * 60 + 45, closedDay:
 // api/_lib.js in step. To retire it early or run a new one, change both (a new offer needs a new id).
 var COUPON = {
   id: 'festive-2026', name: 'Christmas and New Year coupon',
-  fine: 'Christmas and New Year coupon. Direct orders only, till 5 January 2027.',
+  fine: 'Christmas and New Year coupon. Direct orders only, till 5 January 2027. 15% off counts on the first ₹6,000.',
   until: Date.UTC(2027, 0, 5, 18, 30), // the end of 5 January, Kochi time
-  tiers: [{ above: 1200, pct: 10 }, { above: 3500, pct: 15 }] // lowest first; the total must be above, not equal
+  tiers: [{ above: 1200, pct: 10 }, { above: 3500, pct: 15, cap: 6000 }] // lowest first; the total must be above, not equal; cap: the discount counts on this much of the food total at most
+};
+
+// Direct-order offers (Nisham, 28 Dec 2026): 10% off a customer's first direct order, 15% off their second, once, within
+// 30 days of the first. The phone number in the cart decides (POST /api/orders { offer }), and the server works it out
+// again when the order is saved. The bigger of this and COUPON applies, never both. Same figures as DIRECT in api/_lib.js.
+var DIRECT = {
+  until: Date.UTC(2027, 0, 31, 18, 30), // no new welcomes after 31 January, Kochi time
+  min: 499, cap: 6000, // the smallest food total, and how much of it the discount counts on
+  welcome: { id: 'welcome-2026', name: 'Festive welcome', pct: 10 },
+  thanks: { id: 'thanks-2026', name: 'Thank you for coming back', pct: 15 }
 };
 
 /* Customisation, matching Swiggy / Zomato.
@@ -421,22 +431,57 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   /* ---------- Coupon ----------
      Redeemed with a tap in the cart, no code to type. The choice is kept with the cart, and the tier follows the
      food total: it moves up at the next limit, and waits if the total drops to the first limit or below. */
-  var redeemed = read('southery-coupon', {}).id === COUPON.id;
+  var redeemed = /^(festive|welcome|thanks)-/.test(read('southery-coupon', {}).id);
   // A private code (typed in the cart, checked by /api/orders; the codes themselves are never in this file).
-  // While one is on, it takes the place of the season's coupon: { id: 'code', code, pct, above, until }
+  // While one is on, it takes the place of the season's coupon: { id: 'code', code, pct, above, cap, until }
   var priv = read('southery-coupon', {}); if (priv.id !== 'code' || !priv.code) priv = null;
   function privLive() { return !!priv && (!priv.until || Date.now() < priv.until); }
   function setPriv(p) { priv = p; redeemed = false; write('southery-coupon', p); }
   function couponLive() { return Date.now() < COUPON.until; }
   function setRedeemed(on) { redeemed = on; priv = null; write('southery-coupon', on ? { id: COUPON.id } : null); }
+  // The direct-order offer for the phone number in the form. Until a number is typed we show the first-order welcome and
+  // say it depends on the number. offer: { key: the number asked about, kind: 'welcome'|'thanks'|null, until, wait }
+  var offer = { key: '' }, offerTimer;
+  function phoneNow() { // the last 10 digits, once the number is complete
+    var v = form.phone.value, d = v.replace(/\D/g, '');
+    return d.length < (/^\s*\+/.test(v) ? 12 : 10) ? '' : d.slice(-10);
+  }
+  function offerKnown() { var k = phoneNow(); return !!k && offer.key === k && offer.kind !== undefined; }
+  function askOffer(again) { // resolves either way; an unanswered check leaves it to the server when the order is saved
+    var k = phoneNow();
+    if (!k || !window.fetch || (!again && offerKnown())) return Promise.resolve();
+    if (offer.wait && offer.key === k) return offer.wait;
+    var mine = offer = { key: k, kind: offer.key === k ? offer.kind : undefined, until: offer.until };
+    mine.wait = fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ offer: k }) })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { mine.at = Date.now(); mine.kind = j.kind || null; mine.until = j.until; }, function () {})
+      .then(function () { mine.wait = null; if (offer === mine) renderCart(); });
+    return mine.wait;
+  }
+  function directTier() {
+    if (!ordersOn) return null;
+    var known = offerKnown(), kind = known ? offer.kind : Date.now() < DIRECT.until ? 'welcome' : null;
+    if (!kind || (!known && offer.wait && !redeemed)) return null; // still asking: don't show a guess first
+    var o = DIRECT[kind];
+    return { id: o.id, name: o.name, pct: o.pct, kind: kind, above: DIRECT.min - 1, cap: DIRECT.cap, sure: known, until: known ? offer.until : DIRECT.until };
+  }
   // What the coupon is worth on this food total: the tier it reaches (if any), the rupees off, and the next tier up
   function couponFor(sum) {
     var tier = null, next = null;
     if (couponLive()) COUPON.tiers.forEach(function (t) { if (sum > t.above) tier = t; else if (!next) next = t; });
+    var d = directTier();
+    if (d && sum > d.above) { if (!tier || d.pct > tier.pct) { tier = d; next = null; } }
+    else if (d && !tier) next = d;
     // A private code wins once the total is above its own minimum; until then the season's offer still counts
     if (privLive()) { if (sum > priv.above) { tier = priv; next = null; } else next = priv; }
-    return { tier: tier, next: next, off: tier ? Math.round(sum * tier.pct / 100) : 0 };
+    return { tier: tier, next: next, off: tier ? Math.round((tier.cap ? Math.min(sum, tier.cap) : sum) * tier.pct / 100) : 0 };
   }
+
+  function tierId(t) { return t === priv ? 'code' : t.id || COUPON.id; }
+  function tierName(t) { return t === priv ? 'Coupon' : t.name || COUPON.name; }
+  // "15% off", or "15% off the first ₹6,000" once the total has passed the cap
+  function pctLabel(s) { var cap = s.coupon.tier && s.coupon.tier.cap; return s.pct + '% off' + (cap && s.sum > cap ? ' the first ' + rupee(cap) : ''); }
+  function mostOff(t) { return t.cap ? 'The most you can save is ' + rupee(Math.round(t.cap * t.pct / 100)) + '.' : ''; }
 
   /* ---------- Cart drawer ---------- */
   // sum: the dishes; off: the coupon, once redeemed; t: what the customer pays for the food
@@ -471,34 +516,43 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   }
   var sentEl = $('[data-sent]'), pendEl = $('[data-pending]'), notice = $('[data-notice]');
   function renderCoupon(s, sent) {
-    var box = $('[data-coupon]'), c = s.coupon, ready = c.tier && !s.off, own = privLive(), show = (own || couponLive()) && s.n > 0 && !sent;
+    var box = $('[data-coupon]'), c = s.coupon, ready = c.tier && !s.off, own = privLive(), show = (own || !!(c.tier || c.next)) && s.n > 0 && !sent;
     box.hidden = !show;
     $('[data-coupon-row]').hidden = $('[data-sum-row]').hidden = !show || !s.off;
     $('[data-coupon-ready]').hidden = !show || !ready;
     $('[data-code-box]').hidden = !codesOn || own || s.n === 0 || sent;
+    // They redeemed the welcome, then the number turned out to have ordered before: say why the total went up
+    $('[data-coupon-lost]').hidden = !(s.n > 0 && !sent && redeemed && !s.off && offerKnown() && offer.kind === null && s.sum >= DIRECT.min && Date.now() < DIRECT.until);
     if (!show) return;
     var shown = c.tier || c.next, short = c.next ? rupee(c.next.above + 1 - s.sum) : '';
+    var kind = shown.kind;
     box.classList.toggle('is-on', !!s.off);
     $('[data-coupon-pct]').textContent = shown.pct + '%';
     $('[data-coupon-title]').textContent = s.off ? 'Coupon redeemed. You save ' + rupee(s.off) + '.'
-      : ready ? 'Your ' + c.tier.pct + '% off is ready.'
-      : 'Add ' + short + ' more for ' + c.next.pct + '% off.';
-    $('[data-coupon-text]').textContent = own && c.tier === priv ? 'Your coupon code is on this order.' : !c.tier ? 'On orders above ' + rupee(c.next.above) + '.'
+      : ready ? (kind === 'welcome' ? c.tier.pct + '% off your first order.' : kind === 'thanks' ? c.tier.pct + '% off, to thank you for coming back.' : 'Your ' + c.tier.pct + '% off is ready.')
+      : 'Add ' + short + ' more for ' + c.next.pct + '% off' + (kind === 'welcome' ? ' your first order.' : '.');
+    $('[data-coupon-text]').textContent = own && c.tier === priv ? ('Your coupon code is on this order. ' + mostOff(priv)).trim()
+      : kind === 'welcome' ? (shown.sure ? 'A festive welcome from our kitchen.' : 'A festive welcome. We check it with your phone number.')
+      : kind === 'thanks' ? 'For your second order, till ' + dayName(shown.until) + '.'
+      : !c.tier ? 'On orders above ' + rupee(c.next.above) + '.'
       : c.next ? 'Add ' + short + ' more to get ' + c.next.pct + '% off, on orders above ' + rupee(c.next.above) + '.'
-      : 'This is the most the coupon gives.';
+      : mostOff(c.tier) || 'This is the most the coupon gives.';
     $('[data-coupon-bar]').hidden = !c.next;
     if (c.next) $('[data-coupon-bar] i').style.transform = 'scaleX(' + Math.min(1, s.sum / c.next.above) + ')';
     var btn = $('[data-coupon-go]');
     btn.hidden = !c.tier && !own;
-    box.setAttribute('aria-label', own ? 'Your coupon' : COUPON.name);
-    $('[data-coupon-fine]').textContent = own ? 'Direct orders only. One coupon on each order.' : COUPON.fine;
+    box.setAttribute('aria-label', own ? 'Your coupon' : tierName(shown));
+    $('[data-coupon-fine]').textContent = own ? 'Direct orders only. One coupon on each order.' + (priv.cap ? ' ' + priv.pct + '% off counts on the first ' + rupee(priv.cap) + '.' : '')
+      : kind ? 'Direct orders of ' + rupee(DIRECT.min) + ' or more' + (kind === 'welcome' ? ', till ' + dayName(DIRECT.until) : ', once') + '. ' + shown.pct + '% off counts on the first ' + rupee(DIRECT.cap) + '.'
+      : COUPON.fine;
     btn.textContent = s.off || own ? 'Remove coupon' : 'Redeem and save ' + rupee(c.off);
     btn.className = 'btn btn--sm ' + (s.off || own ? 'btn--ghost' : 'btn--ivory');
     $('[data-coupon-save]').textContent = 'Save ' + rupee(c.off);
     $('[data-sum]').textContent = rupee(s.sum);
-    $('[data-coupon-label]').textContent = 'Coupon, ' + s.pct + '% off';
+    $('[data-coupon-label]').textContent = 'Coupon, ' + pctLabel(s);
     $('[data-coupon-off]').textContent = '−' + rupee(s.off);
   }
+  function dayName(until) { return new Date(until - 1).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long' }); }
   function tapCoupon(on) {
     setRedeemed(on); renderCart();
     var s = totals();
@@ -522,7 +576,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     btn.disabled = true;
     checkCode(code).then(function (j) {
       if (!j.ok) { codeProblem('That code isn’t valid. Check it and try again.'); codeForm.code.focus(); return; }
-      setPriv({ id: 'code', code: code, pct: j.pct, above: j.above, until: j.until });
+      setPriv({ id: 'code', code: code, pct: j.pct, above: j.above, cap: j.cap, until: j.until });
       codeForm.reset(); renderCart();
       var s = totals();
       $('[data-coupon-say]').textContent = s.off ? 'Coupon redeemed. You save ' + rupee(s.off) + '. You pay ' + rupee(s.t) + '.' : $('[data-coupon-title]').textContent;
@@ -571,9 +625,15 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   if (who.address) form.address.value = who.address;
   if (who.phone) form.phone.value = who.phone;
 
+  // The phone number decides the offer: ask once it's complete, a moment after the last digit
+  form.phone.addEventListener('input', function () {
+    clearTimeout(offerTimer); renderCart();
+    offerTimer = setTimeout(function () { if (ordersOn) askOffer(); }, 400);
+  });
+
   var drawer = $('[data-drawer]'), lastFocus = null, drawerHideTimer;
   function openCart() {
-    loadDesk(); checkLatePaid();
+    loadDesk(); checkLatePaid(); askOffer(!(Date.now() - offer.at < 300000));
     clearTimeout(drawerHideTimer); // reopened while still closing: keep it open
     if (totals().n > 0) loadQR(); // warm the QR library while they fill in their details
     lastFocus = document.activeElement; drawer.hidden = false;
@@ -655,13 +715,14 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     if (!window.fetch) return;
     fetch('/api/orders').then(function (r) { return r.json(); }).then(function (j) {
       var stockWas = JSON.stringify(stockOff);
+      if (j.on && !ordersOn && phoneNow()) setTimeout(askOffer, 0);
       ordersOn = !!j.on; stockOff = j.off || {}; codesOn = !!j.codes;
       if (payOn !== !!j.pay) { payOn = !!j.pay; paintPayFirst(totals()); var pp = read('southery-pending', null); if (pp && pp.sent && !sentEl.hidden) showPaid(pp.code, pp.free, pp.token); }
       if (priv) { // a code kept from earlier: still good?
         var kept = priv.code;
         checkCode(kept).then(function (c) {
           if (!priv || priv.code !== kept) return;
-          setPriv(c.ok ? { id: 'code', code: kept, pct: c.pct, above: c.above, until: c.until } : null); renderCart();
+          setPriv(c.ok ? { id: 'code', code: kept, pct: c.pct, above: c.above, cap: c.cap, until: c.until } : null); renderCart();
         }, function () {});
       }
       if (storeOff !== !!j.closed) { storeOff = !!j.closed; paintOpen(); }
@@ -751,7 +812,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     var s = totals(), code = orderCode(), free = where.zone === 'free', token = rand(20, 'abcdefghijkmnpqrstuvwxyz23456789');
     var track = ordersOn ? trackUrl({ code: code, token: token }) : null;
     var order = { code: code, token: token, name: c.name, phone: c.phone, address: c.address, note: c.note, zone: where.zone,
-      km: where.km, lat: where.lat, lng: where.lng, total: s.t, coupon: s.off ? { id: s.coupon.tier === priv ? 'code' : COUPON.id, code: s.coupon.tier === priv ? priv.code : undefined, pct: s.pct, off: s.off } : null,
+      km: where.km, lat: where.lat, lng: where.lng, total: s.t, coupon: s.off ? { id: tierId(s.coupon.tier), code: s.coupon.tier === priv ? priv.code : undefined, pct: s.pct, off: s.off } : null,
       items: s.ls.map(function (l) { return { q: l.q, name: l.d.name, opts: describe(l), amount: l.q * l.unit }; }) };
     function msg(paid, pid) {
       var m = ['Hi Southery, I’d like to place an order.', 'Order ' + code, ''];
@@ -760,7 +821,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
         var o = describe(l); if (o) m.push('    ' + o);
       });
       m.push('');
-      if (s.off) m.push('Dishes: ' + rupee(s.sum), (s.coupon.tier === priv ? 'Coupon' : COUPON.name) + ' (' + s.pct + '% off): −' + rupee(s.off));
+      if (s.off) m.push('Dishes: ' + rupee(s.sum), tierName(s.coupon.tier) + ' (' + pctLabel(s) + '): −' + rupee(s.off));
       m.push((free ? 'Total: ' : 'Food total: ') + rupee(s.t));
       m.push('Delivery: ' + (free ? 'Free (within 3 km)' : where.zone === 'porter' ? 'Porter. I’ll pay the fare to the rider' : 'Not sure of the distance (Porter beyond 3 km, fare paid to the rider)'));
       m.push(paid ? 'Payment: Paid online, ' + rupee(paid) + (pid ? ' (Razorpay ' + pid + ')' : '') : 'Payment: UPI', '');
@@ -776,6 +837,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   $('[data-send]').addEventListener('click', function () {
     if (!kitchenStatus().ordering) return;
     var c = readCheckout(); if (!c) return;
+    if (needOffer()) { askOffer().then(function () { offer.kind = offer.kind || null; renderCart(); showTotalChange(totals().t, $('[data-pay-err]')); }); return; }
     var b = buildOrder(c);
     // Save to the order desk first, then open WhatsApp: on phones the switch to WhatsApp can freeze this page
     api(b.order);
@@ -852,6 +914,10 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
     err.hidden = true; btn.disabled = true; btn.textContent = 'Opening Razorpay…';
     resave(p).then(function () { return postPay({ code: p.code, token: tokenOf(p) }); }).then(function (o) {
       if (o.error === 'paid') return onPaid(p.order && p.order.total != null ? p.order.total : totals().t);
+      // The server's total is the one that counts. If it isn't the one shown (an offer used up meanwhile), show it first.
+      if (p.online && (o.error === 'coupon' || (o.order_id && o.amount !== Math.round(p.order.total * 100)))) {
+        return askOffer(true).then(function () { if (offer.kind === undefined) offer.kind = null; btn.disabled = false; renderCart(); showTotalChange(totals().t, err); });
+      }
       if (!o.order_id) return say(o.error === 'upi only' ? 'This order can’t be paid online. ' + backup : 'We couldn’t start the payment. Please try again. ' + backup);
       loadRzp(function () {
         var rzp = new window.Razorpay({
@@ -891,17 +957,28 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
   $('[data-pay-first]').addEventListener('click', function () {
     if (!kitchenStatus().ordering || this.disabled) return;
     var c = readCheckout(); if (!c) return;
-    var b = buildOrder(c), btn = this;
+    var btn = this, err = $('[data-pay-err]');
+    if (needOffer()) { // the number was typed a moment ago: settle the offer before showing Razorpay
+      var before = totals().t; err.hidden = true; btn.disabled = true; btn.textContent = 'Checking your offer…';
+      askOffer().then(function () { renderCart(); if (totals().t === before) payFirst(c, btn, err); else showTotalChange(totals().t, err); });
+      return;
+    }
+    payFirst(c, btn, err);
+  });
+  function needOffer() { var s = totals(); return ordersOn && redeemed && s.sum >= DIRECT.min && !privLive() && !offerKnown(); }
+  function showTotalChange(t, err) { err.textContent = 'Your total is now ' + rupee(t) + '. Please check it, then tap again.'; err.hidden = false; }
+  function payFirst(c, btn, err) {
+    var b = buildOrder(c);
     b.order.online = true;
     // at, cart and msg: enough to show "Payment received" later if this page closes before Razorpay reports back
     var p = { code: b.code, free: b.free, token: b.token, order: b.order, online: true, at: Date.now(), cart: JSON.stringify(cart), msg: b.msg(b.order.total) };
     write('southery-pending', p);
-    openRzp(p, btn, $('[data-pay-err]'), function (t, pid) {
+    openRzp(p, btn, err, function (t, pid) {
       p.paidOnline = true; p.amount = t; p.msg = b.msg(t, pid); write('southery-pending', p);
-      cart = {}; save(); setRedeemed(false); form.note.value = ''; renderControls();
+      cart = {}; save(); setRedeemed(false); offer = { key: '' }; form.note.value = ''; renderControls();
       paidFirstView(p);
     }, 'If it keeps failing, message us on WhatsApp.');
-  });
+  }
   // Paid, but the page closed or reloaded before Razorpay reported back (common when a UPI app takes over the phone):
   // the webhook has marked the order Paid, so ask the server. Checked on load and when the cart opens, for a day.
   function checkLatePaid() {
@@ -912,6 +989,7 @@ MENU.forEach(function (d) { if (DISH_OPTIONS[d.id]) d.options = DISH_OPTIONS[d.i
       var now = read('southery-pending', null);
       if (!j.paidOnline || !now || now.code !== p.code || now.paidOnline) return;
       now.paidOnline = true; now.amount = now.order.total; write('southery-pending', now);
+      offer = { key: '' };
       if (JSON.stringify(cart) === now.cart) { cart = {}; save(); setRedeemed(false); } // leave dishes added since
       renderControls(); paidFirstView(now);
     }, function () {});

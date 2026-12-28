@@ -10,7 +10,7 @@ var BIZ = {
   name: 'Southery', legal: 'Southery Kitchen LLP',
   address: 'SNRA 27, Ground Floor, Sahrdaya Nagar Road, Edappally, Cochin, Keralam 682024',
   phone: '+91 86100 71212', wa: '918610071212', email: 'southerykitchen@gmail.com',
-  updated: '26 December 2026'
+  updated: '28 December 2026'
 };
 var WA = '<a href="https://wa.me/' + BIZ.wa + '">WhatsApp ' + BIZ.phone + '</a>';
 var MAIL = '<a href="mailto:' + BIZ.email + '">' + BIZ.email + '</a>';
@@ -32,7 +32,7 @@ var PAGES = [
   { file: 'privacy', title: 'Privacy policy', desc: 'How Southery collects, uses and protects your details when you order.',
     body: [
       ['What we collect', '<p>When you order, we collect your name, phone number, delivery address and the dishes you choose. If you tap “Use my location”, we also receive your approximate location to work out the delivery distance. When you message us on WhatsApp, we see your WhatsApp name and number.</p>'],
-      ['Why we use it', '<p>We use your details only to cook and deliver your order, confirm payment, share your order status, answer your questions, and occasionally ask for a review of an order you received. We do not sell your details, and we do not send you marketing messages unless you ask for them.</p>'],
+      ['Why we use it', '<p>We use your details only to cook and deliver your order, confirm payment, share your order status, answer your questions, and occasionally ask for a review of an order you received. Your phone number also tells us whether an offer for a first or second order applies, and after your first order we may send you one thank-you message with an offer for your next. We do not sell your details, and we do not send you other marketing messages unless you ask for them.</p>'],
       ['Who we share it with', '<p>We share what is needed to complete your order: your name, phone and address with our delivery partner (Porter) when we send your order with them, and payment details with our payment partner (Razorpay) or your UPI app. Card and bank details are handled by the payment partner; we never see or store them.</p>'],
       ['Stored on your phone', '<p>southery.cloud keeps your cart and your name, phone and address in your own browser, so you don’t have to type them again. You can clear them at any time by clearing the site’s data in your browser.</p>'],
       ['How long we keep it', '<p>Order records are kept for about 100 days for our accounts and to help with any issue, then deleted from our order system. WhatsApp chats stay in our WhatsApp Business account.</p>'],
