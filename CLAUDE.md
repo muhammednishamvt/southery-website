@@ -117,7 +117,7 @@ delivery, eating in, payment, direct-only biriyanis), mirrored in a `FAQPage` JS
 Address stays as written: "Edappally, Cochin, Keralam" (Nisham's choice).
 
 **Ratings** — the Swiggy and Zomato rating chips (score and number of ratings) and the Google score and review count in
-`index.html` are typed in by hand. The Google figures appear twice there: under the hero buttons (`.hero__rating`) and in the visit section. Update them from the apps when they change.
+`index.html` are typed in by hand. The Google figures appear twice there: under the hero buttons (`.hero__rating`) and in the visit section. The last star of the hero badge is filled to match the score (`stars-4-8` gradient: .8 for 4.8), so change its two offsets too. Update them from the apps when they change.
 
 **Menu download** — *hidden for now (6 Dec 2026, Nisham's choice) until the new menu design is ready: the footer link, the dialog and
 "Download Menu" in the side menu are commented out in `index.html`; uncomment all three with the new edition.* The footer link "Menu" opens a small dialog (preview, "Download menu") that saves the menu as one tall JPEG, all four pages stacked (Nisham's choice over a PDF); without JavaScript the link downloads the image directly. For a new edition, render the pages about 1240 px wide, stack them into one JPEG under `assets/menu/` with a new name (cache), remake the preview, and update the paths in `index.html`. Keep dish names and prices in the menu in step with `MENU`.
