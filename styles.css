@@ -172,7 +172,8 @@ section[id] { scroll-margin-top: 24px; }
 .dish__price:empty { display: none; }
 
 .stepper { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 4px; border-radius: 999px; background: var(--ivory); color: var(--green); }
-.stepper button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--green); font-size: 20px; line-height: 1; cursor: pointer; }
+.stepper button { position: relative; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--green); font-size: 20px; line-height: 1; cursor: pointer; }
+.stepper button::before { content: ""; position: absolute; inset: -6px; } /* a 44 px tap area around the 32 px button */
 .stepper button:hover { background: rgba(19,39,33,0.08); }
 .stepper b { min-width: 20px; text-align: center; font-size: 15px; }
 .store__alt { margin-top: 40px; color: var(--ivory-soft); }
@@ -241,7 +242,7 @@ section[id] { scroll-margin-top: 24px; }
 .checkout label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
 .checkout label span { color: var(--ivory-soft); font-weight: 400; }
 .checkout input, .checkout textarea { width: 100%; font: inherit; font-size: 16px; color: var(--ivory); background: rgba(253,247,227,0.06); border: 1px solid rgba(253,247,227,0.25); border-radius: 14px; padding: 12px 14px; resize: vertical; }
-.checkout input::placeholder { color: rgba(253,247,227,0.4); }
+.checkout input::placeholder, .checkout textarea::placeholder { color: rgba(253,247,227,0.62); }
 .checkout input:focus, .checkout textarea:focus { outline: none; border-color: var(--gold); }
 .checkout__error { color: var(--gold); font-size: 14px; }
 .drawer__foot { padding: 16px 24px 24px; border-top: 1px solid var(--ivory-faint); }
@@ -375,7 +376,7 @@ section[id] { scroll-margin-top: 24px; }
 .sheet__head { padding: 22px 24px 4px; }
 .sheet__head h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
 .sheet__head p { margin-top: 6px; font-size: 15px; line-height: 1.55; color: var(--ivory-soft); }
-.opt { border: 0; margin: 0; padding: 18px 24px 6px; }
+.opt { border: 0; margin: 18px 0 0; padding: 0 24px 6px; }
 .opt legend { display: flex; width: 100%; justify-content: space-between; align-items: baseline; padding: 0; margin-bottom: 6px; font-size: 16px; font-weight: 700; }
 .opt legend span { font-size: 13px; font-weight: 400; color: var(--ivory-soft); }
 .opt__row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--ivory-faint); cursor: pointer; }
