@@ -27,7 +27,7 @@ module.exports = [
   },
   {
     slug: 'combo-boxes', cat: 'boxes', label: 'Combo boxes',
-    title: 'Kerala combo boxes in Kochi: neypathal, puttu, ghee rice — Southery',
+    title: 'Kerala combo boxes in Kochi: neypathal, puttu — Southery',
     description: 'Neypathal, puttu, ghee rice or biriyani rice with chicken or beef curry, in one box. From {min}, delivered across Kochi from Edappally.',
     h1: 'Combo boxes: a Kerala meal in one box',
     intro: [

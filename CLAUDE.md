@@ -25,7 +25,9 @@ Customers browse the menu, build a cart, and send the order to the kitchen on Wh
   - everything under `/assets/` is cached for a year as `immutable`. **If you replace an asset, give it a new
     file name** (or the old version stays cached in browsers).
   - `southery.vercel.app` permanently redirects to `https://southery.cloud`.
-- Every file in the repo is publicly served, including this one and the README. Never commit secrets.
+- Every file in the repo is publicly served, except those in `.vercelignore` (this file, the README and `scripts/`). The repo itself is public too. Never commit secrets.
+- `trailingSlash: false`: `/biriyani/` redirects to `/biriyani`, so search engines see one address per page.
+- `/kitchen`, `/track` and `/MetaAds` stay out of Google through their `noindex` tag, not `robots.txt`: Google has to be able to open a page to see the tag.
 
 ## File layout
 
@@ -213,7 +215,9 @@ webhook (`payment.captured` / `order.paid`, URL `https://southery.cloud/api/pay`
 (`pay: false`). The ordering steps, FAQ, policies, dish pages and `llms-head.md` all say pay online through Razorpay. Porter fares (to the rider) and eat-in
 payments are separate and unchanged. Pay saves the order (`online: true`, `sent: false`, so it sits under Not sent and doesn't ring) and opens Razorpay; once paid it is
 `sent: true` and rings like any new order. The cart is cleared and a "Payment received" step offers "Send order on WhatsApp" (the order message with
-"Payment: Paid online, ₹X (Razorpay id)"); it stays on reload until "Start a new order". An unpaid pay-first attempt is forgotten on reload.
+"Payment: Paid online, ₹X (Razorpay id)"); it stays on reload until "Start a new order". If the page closes before Razorpay reports back (a UPI app took over the phone), the next load or cart opening asks
+`GET /api/orders?o=…&t=…` whether the order was paid (the webhook marks it) and shows "Payment received" (`checkLatePaid` in `app.js`). An attempt still unpaid after a day is forgotten.
+"Start a new order" keeps any dishes added after the payment.
 The desk card says "Paid online through Razorpay" with the payment id, the desk says it out loud once, `/track` says "Paid online",
 and the Excel export's Paid column shows the payment id. Porter fares stay outside Razorpay, paid to the rider.
 

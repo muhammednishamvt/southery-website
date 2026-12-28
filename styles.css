@@ -489,6 +489,16 @@ section[id] { scroll-margin-top: 24px; }
 .story__promise { font-weight: 700; color: var(--ivory); }
 .hero__strong { font-weight: 700; color: var(--ivory); }
 
+/* Desktop pairs live here, not inline: a hidden element with an inline photo still downloads it on phones */
+@media (min-width: 1025px) {
+  .hero__leaves i:nth-child(1) { background-image: url(/assets/nature/hero-a.jpg); background-image: image-set(url(/assets/nature/hero-a.avif) type("image/avif"), url(/assets/nature/hero-a.jpg) type("image/jpeg")); }
+  .hero__leaves i:nth-child(2) { background-image: url(/assets/nature/hero-b.jpg); background-image: image-set(url(/assets/nature/hero-b.avif) type("image/avif"), url(/assets/nature/hero-b.jpg) type("image/jpeg")); }
+  .story__leaves i:nth-child(1) { background-image: url(/assets/nature/story-a.jpg); background-image: image-set(url(/assets/nature/story-a.avif) type("image/avif"), url(/assets/nature/story-a.jpg) type("image/jpeg")); }
+  .story__leaves i:nth-child(2) { background-image: url(/assets/nature/story-b.jpg); background-image: image-set(url(/assets/nature/story-b.avif) type("image/avif"), url(/assets/nature/story-b.jpg) type("image/jpeg")); }
+  .promise__leaves i:nth-child(1) { background-image: url(/assets/nature/promise-a.jpg); background-image: image-set(url(/assets/nature/promise-a.avif) type("image/avif"), url(/assets/nature/promise-a.jpg) type("image/jpeg")); }
+  .promise__leaves i:nth-child(2) { background-image: url(/assets/nature/promise-b.jpg); background-image: image-set(url(/assets/nature/promise-b.avif) type("image/avif"), url(/assets/nature/promise-b.jpg) type("image/jpeg")); }
+}
+
 /* Phones and tablets: one portrait foliage photo per section instead of the desktop pair */
 .leaves__m { display: none; }
 @media (max-width: 1024px) {
@@ -615,7 +625,7 @@ body.dp { min-height: 100vh; background: radial-gradient(120% 70% at 15% 0%, var
 .dp-dish__photo { position: relative; aspect-ratio: 1; background: var(--green-deep); }
 .dp-dish__photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dp-dish__body { padding: 18px 20px 22px; display: grid; gap: 6px; align-content: start; }
-.dp-dish h3 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+.dp-dish h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
 .dp-dish__price { font-weight: 700; color: var(--gold); }
 .dp-dish__body p:last-child { color: var(--ivory-soft); font-size: 16px; }
 .dp-how { padding: clamp(24px, 3.5vw, 44px); border-radius: 28px; display: grid; gap: 12px; justify-items: start; }
@@ -633,8 +643,8 @@ body.dp { min-height: 100vh; background: radial-gradient(120% 70% at 15% 0%, var
 .dp-policy ul { margin: 12px 0 0; padding-left: 20px; color: var(--ivory-soft); font-size: clamp(17px, 1.6vw, 19px); line-height: 1.6; }
 .dp-policy a { color: var(--ivory); text-underline-offset: 3px; }
 .dp-policy__date { margin-top: 32px !important; font-size: 15px !important; }
-.footer__policies { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; padding: 0; margin: 16px 0 0; font-size: 14px; }
-.footer__policies a { color: var(--ivory-soft); text-decoration: none; }
+.footer__policies { display: flex; flex-wrap: wrap; gap: 0 18px; list-style: none; padding: 0; margin: 16px 0 0; font-size: 14px; }
+.footer__policies a { display: inline-block; padding: 6px 0; color: var(--ivory-soft); text-decoration: none; }
 .footer__policies a:hover { color: var(--ivory); text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) { .dp-more a:hover { border-color: var(--ivory); } }
 .dp-dish__photo--none { display: grid; place-items: center; }
@@ -645,7 +655,7 @@ body.dp { min-height: 100vh; background: radial-gradient(120% 70% at 15% 0%, var
   .dp-dish__photo { aspect-ratio: auto; min-height: 140px; }
   .dp-dish__photo .dish__tag { font-size: 10px; }
   .dp-dish__body { padding: 14px 16px; }
-  .dp-dish h3 { font-size: 18px; }
+  .dp-dish h2 { font-size: 18px; }
   .dp-dish__body p:last-child { font-size: 15px; }
 }
 .menu-snapshot h3 a { color: inherit; }

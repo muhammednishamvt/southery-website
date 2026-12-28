@@ -63,7 +63,7 @@ PAGES.forEach(function (pg) {
       '<img src="/assets/photos/' + d.id + '.jpg" alt="' + esc(d.name) + '" width="720" height="720"' + (i > 2 ? ' loading="lazy"' : '') + ' decoding="async"></picture>';
     var tag = d.best ? '<span class="dish__tag dish__tag--best">Best Seller</span>' : d.veg ? '<span class="dish__tag dish__tag--best">Veg</span>' : '';
     return '<article class="dp-dish" id="' + d.id + '">' + '<div class="dp-dish__photo' + (d.photo === false ? ' dp-dish__photo--none' : '') + '">' + img + tag + '</div>' +
-      '<div class="dp-dish__body"><h3>' + esc(d.name) + '</h3><p class="dp-dish__price">' + esc(d.price == null ? (d.ask || 'Price on request, direct orders only') : rupee(d.price)) + '</p>' +
+      '<div class="dp-dish__body"><h2>' + esc(d.name) + '</h2><p class="dp-dish__price">' + esc(d.price == null ? (d.ask || 'Price on request, direct orders only') : rupee(d.price)) + '</p>' +
       '<p>' + esc(d.desc) + '</p></div></article>';
   }).join('\n');
   var ld = [
@@ -88,7 +88,7 @@ PAGES.forEach(function (pg) {
 '<meta property="og:type" content="website">\n<meta property="og:site_name" content="Southery">\n<meta property="og:locale" content="en_IN">\n' +
 '<meta property="og:url" content="' + url + '">\n<meta property="og:title" content="' + esc(pg.h1) + ' — Southery">\n' +
 '<meta property="og:description" content="' + esc(fill(pg.description)) + '">\n' +
-'<meta property="og:image" content="' + SITE + '/assets/photos/og-southery.jpg">\n<meta name="twitter:card" content="summary_large_image">\n' +
+'<meta property="og:image" content="' + SITE + '/assets/photos/og-southery.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="A plate of Malabar biriyani with raita, pickle and chammanthi">\n<meta name="twitter:card" content="summary_large_image">\n' +
 '<link rel="preload" href="/assets/fonts/cabinet-800.woff2" as="font" type="font/woff2" crossorigin>\n' +
 '<link rel="stylesheet" href="/styles.css">\n' +
 ld.map(function (o) { return '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>'; }).join('\n') +

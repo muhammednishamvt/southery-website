@@ -65,7 +65,7 @@ var PAGES = [
     ] }
 ];
 
-var NAV = '<nav class="dp-more" aria-label="Policies"><h2>Policies</h2><ul>' +
+var NAV = '<nav class="dp-more" aria-label="All policies"><h2>Policies</h2><ul>' +
   PAGES.map(function (p) { return '<li><a href="/' + p.file + '">' + p.title + '</a></li>'; }).join('') + '</ul></nav>';
 
 PAGES.forEach(function (p) {
