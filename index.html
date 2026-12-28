@@ -104,6 +104,7 @@
           <a class="btn btn--gold" href="#menu">Order Now</a>
           <a class="btn btn--ghost" href="#story" aria-label="Read more about our story">Read more</a>
         </div>
+        <a class="hero__rating" href="#reviews" aria-label="4.8 from 53 Google reviews. See the reviews section"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2l3 6.5 7 .9-5.200 4.900 1.400 7L12 17.800 5.800 21.300l1.400-7L2 9.400l7-.9z"/></svg><span><b>4.8</b> from 53 Google reviews</span></a>
       </div>
     </div>
 
@@ -160,6 +161,15 @@
       <p class="store__alt">Prefer an app? We’re on <a href="https://www.swiggy.com/city/kochi/southery-edapally-rest1359864" target="_blank" rel="noopener">Swiggy</a> and <a href="https://www.zomato.com/kochi/southery-edappally/order" target="_blank" rel="noopener">Zomato</a> too.</p>
     </div>
   </section>
+  <script>
+    // Phones and tablets: the menu comes before the story. The story itself is moved, so reading and keyboard order match the screen.
+    (function () {
+      var small = window.matchMedia('(max-width: 1024px)'), story = document.getElementById('story'), menu = document.getElementById('menu');
+      function place() { menu.parentNode.insertBefore(story, small.matches ? menu.nextSibling : menu); }
+      place();
+      if (small.addEventListener) small.addEventListener('change', place);
+    })();
+  </script>
 
   <!-- ============ Promise ============ -->
   <section class="promise" id="promise" aria-labelledby="promise-title">
@@ -206,7 +216,7 @@
         <p class="visit__hours">Eat with us, indoors or outdoors, or order for delivery.</p>
       </div>
 
-      <aside class="visit__reviews" aria-labelledby="reviews-title">
+      <aside class="visit__reviews" id="reviews" aria-labelledby="reviews-title">
         <span class="app-icon app-icon--google"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg></span>
         <div>
           <h3 id="reviews-title">See what our customers say</h3>

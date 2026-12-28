@@ -131,6 +131,11 @@ section[id] { scroll-margin-top: 24px; }
 .hero__title span { color: var(--ivory-soft); }
 .hero__lede { margin: clamp(20px, 2.4vw, 32px) 0 clamp(28px, 3vw, 40px); max-width: 44ch; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.6; color: var(--ivory-soft); }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero__rating { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; font-size: 15px; color: var(--ivory-soft); text-decoration: none; }
+.hero__rating svg { width: 17px; height: 17px; color: var(--gold); flex-shrink: 0; }
+.hero__rating b { font-weight: 700; color: var(--ivory); }
+.hero__rating:hover span { text-decoration: underline; text-underline-offset: 4px; }
+#reviews { scroll-margin-top: 24px; }
 .hero__foot { display: flex; justify-content: space-between; gap: 16px; padding-top: 20px; border-top: 1px solid var(--ivory-faint); font-size: 14px; color: var(--ivory-soft); }
 
 @keyframes settle { to { transform: scale(1); } }
