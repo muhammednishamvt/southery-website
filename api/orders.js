@@ -3,7 +3,8 @@
 //                                       (off: dishes the team switched off on the Order Desk;
 //                                        closed: time the store was switched off on the desk, or null while it's on)
 //   GET  /api/orders?o=CODE&t=TOKEN  -> the order's status, for the tracking page
-//   POST /api/orders  { check: 'CODE' } -> is this coupon code good? { ok, pct, above, until }
+//   POST /api/orders  { check: 'CODE' } -> is this coupon code good? { ok, pct, above, cap, until }
+//   POST /api/orders  { offer: phone } -> the direct-order offer for this phone number: { kind: 'welcome'|'thanks'|null, pct, until }
 //   POST /api/orders  { order }      -> save a new order (when "Send order on WhatsApp" is tapped)
 //   POST /api/orders  { answer: true|false, code, token } -> the customer's "Did you send it?" answer
 //   POST /api/orders  { claim: 'paid', code, token }      -> customer tapped "I've paid. Send the screenshot"
@@ -42,9 +43,19 @@ module.exports = async function (req, res) {
       var tries = 'codefail:' + L.ip(req);
       if (Number(await L.redis(['GET', tries])) >= 20) return L.send(res, 429, { error: 'slow down' });
       var good = L.checkCode(L.str(b.check, 30), Date.now());
-      if (good) return L.send(res, 200, { ok: true, pct: good.pct, above: good.above, until: good.until });
+      if (good) return L.send(res, 200, { ok: true, pct: good.pct, above: good.above, cap: good.cap, until: good.until });
       await L.redis([['INCR', tries], ['EXPIRE', tries, 3600]]);
       return L.send(res, 200, { ok: false });
+    }
+
+    // Which direct-order offer a phone number gets. Counted per visitor (mobile networks share an address), and it says nothing else about the customer.
+    if (typeof b.offer === 'string') {
+      var asks = 'offerask:' + L.ip(req);
+      var asked = await L.redis([['INCR', asks], ['EXPIRE', asks, 3600]]);
+      if (asked[0] > 60) return L.send(res, 429, { error: 'slow down' });
+      if (!L.phoneKey(b.offer)) return L.send(res, 400, { error: 'phone' });
+      var next = await L.offerFor(b.offer, Date.now());
+      return L.send(res, 200, next ? { kind: next.kind, pct: next.pct, until: next.until } : { kind: null });
     }
 
     // The "Did you send your order on WhatsApp?" answer
@@ -90,10 +101,10 @@ module.exports = async function (req, res) {
       online: b.online === true, // pay first: it waits under "Not sent" until Razorpay says it's paid
       log: [{ s: 'new', at: now }]
     };
-    if (b.coupon) { var cp = L.coupon(b.coupon, items, now); order.coupon = cp.coupon; order.total = cp.total; }
+    if (b.coupon) { var cp = L.coupon(b.coupon, items, now, await L.offerFor(order.phone, now, code)); order.coupon = cp.coupon; order.total = cp.total; }
     var ok = await L.redis(['SET', L.key(code), JSON.stringify(order), 'NX', 'EX', L.KEEP]);
     if (ok !== 'OK') return L.send(res, 200, { ok: true, exists: true }); // the safety-net resend of an order already saved
-    await L.redis([['ZADD', 'orders', now, code], ['ZREMRANGEBYSCORE', 'orders', '-inf', now - L.KEEP * 1000], ['INCR', L.REV]]);
+    await L.redis([['ZADD', 'orders', now, code], ['ZREMRANGEBYSCORE', 'orders', '-inf', now - L.KEEP * 1000], ['INCR', L.REV]].concat(L.indexCmds(order)));
     return L.send(res, 200, { ok: true });
   } catch (e) {
     return L.send(res, 500, { error: 'server' });
