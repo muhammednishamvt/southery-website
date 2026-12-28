@@ -99,10 +99,13 @@
       <div class="hero__copy">
         <p class="hero__eyebrow">Locally sourced ingredients</p>
         <h1 class="hero__title"><span>Authentic</span> <b>Malabar</b> <span>Flavors.</span></h1>
-        <p class="hero__lede"><strong class="hero__strong">Malabar</strong> dum biriyanis, roasts, stews and combo boxes. Cooked the way they were taught to us, in our cloud kitchen in Edappally, and delivered across Kochi.</p>
+        <p class="hero__lede"><strong class="hero__strong">Malabar</strong> dum biriyanis, roasts, fry and stews. Cooked the way they were taught to us, in our cloud kitchen in Edappally, and delivered across Kochi.</p>
+        <div class="hero__cta">
         <div class="hero__actions">
           <a class="btn btn--gold" href="#menu">Order Now</a>
           <a class="btn btn--ghost" href="#story" aria-label="Read more about our story">Read more</a>
+        </div>
+        <a class="hero__rating" href="#reviews"><svg class="hero__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg><b>4.8</b><span class="vh"> out of 5, from </span><svg class="hero__stars" viewBox="2 2 120 20" aria-hidden="true" focusable="false"><defs><linearGradient id="stars-4-8"><stop offset=".8" stop-color="currentColor"/><stop offset=".8" stop-color="currentColor" stop-opacity=".28"/></linearGradient></defs><path transform="translate(0)" d="M12 2l3 6.5 7 .9-5.2 4.9 1.4 7L12 17.8 5.8 21.300l1.4-7L2 9.400l7-.9z"/><path transform="translate(25)" d="M12 2l3 6.5 7 .9-5.2 4.9 1.4 7L12 17.8 5.8 21.300l1.4-7L2 9.400l7-.9z"/><path transform="translate(50)" d="M12 2l3 6.5 7 .9-5.2 4.9 1.4 7L12 17.8 5.8 21.300l1.4-7L2 9.400l7-.9z"/><path transform="translate(75)" d="M12 2l3 6.5 7 .9-5.2 4.9 1.4 7L12 17.8 5.8 21.300l1.4-7L2 9.400l7-.9z"/><path transform="translate(100)" fill="url(#stars-4-8)" d="M12 2l3 6.5 7 .9-5.2 4.9 1.4 7L12 17.8 5.8 21.300l1.4-7L2 9.400l7-.9z"/></svg><span>53 reviews<span class="vh"> on Google</span></span></a>
         </div>
       </div>
     </div>
@@ -160,6 +163,15 @@
       <p class="store__alt">Prefer an app? We’re on <a href="https://www.swiggy.com/city/kochi/southery-edapally-rest1359864" target="_blank" rel="noopener">Swiggy</a> and <a href="https://www.zomato.com/kochi/southery-edappally/order" target="_blank" rel="noopener">Zomato</a> too.</p>
     </div>
   </section>
+  <script>
+    // Phones and tablets: the menu comes before the story. The story itself is moved, so reading and keyboard order match the screen.
+    (function () {
+      var small = window.matchMedia('(max-width: 1024px)'), story = document.getElementById('story'), menu = document.getElementById('menu');
+      function place() { menu.parentNode.insertBefore(story, small.matches ? menu.nextSibling : menu); }
+      place();
+      if (small.addEventListener) small.addEventListener('change', place);
+    })();
+  </script>
 
   <!-- ============ Promise ============ -->
   <section class="promise" id="promise" aria-labelledby="promise-title">
@@ -206,7 +218,7 @@
         <p class="visit__hours">Eat with us, indoors or outdoors, or order for delivery.</p>
       </div>
 
-      <aside class="visit__reviews" aria-labelledby="reviews-title">
+      <aside class="visit__reviews" id="reviews" aria-labelledby="reviews-title">
         <span class="app-icon app-icon--google"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg></span>
         <div>
           <h3 id="reviews-title">See what our customers say</h3>
